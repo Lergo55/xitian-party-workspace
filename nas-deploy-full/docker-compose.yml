@@ -1,0 +1,14 @@
+services:
+  xitian-workspace:
+    build: .
+    image: xitian-workspace:latest
+    container_name: xitian-workspace-full
+    restart: unless-stopped
+    ports:
+      # 局域网通过 http://NAS的IP:8088 访问；被占用可改左侧端口（如 "8099:8088"）
+      - "8088:8088"
+    volumes:
+      # 全部业务数据（SQLite 数据库 + 上传的参考图）持久化在 ./data 目录
+      - ./data:/app/data
+    environment:
+      - DATA_DIR=/app/data

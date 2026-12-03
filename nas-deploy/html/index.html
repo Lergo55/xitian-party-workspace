@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="HXGpfJUeB72s9Xa12vbSQS">
+<head data-page-node-id="iVZTYMXIEJzaXBwpZQJwgc">
+<meta charset="UTF-8" data-page-node-id="XiDc0z9hDu467qlptkayGi">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="jFsagWLwx4vr3adDNIF5Jl">
+<title>喜甜派对🎉布置 · 管理工作台</title>
+<!-- 本工作台通过 WorkBuddy 资料库能力（library skill）搭建、存储和部署 -->
+<style>
+  /* ============ 设计令牌（参考 Airbnb 暖珊瑚 + Linear 发丝线层级 + Notion 暖纸底） ============ */
+  :root {
+    --bg: #F7F3F0;
+    --surface: #FFFFFF;
+    --ink: #2B2124;
+    --ink-2: #6E5E63;
+    --muted: #A5949A;
+    --line: #EEE2DF;
+    --brand: #E63E63;
+    --brand-deep: #C92A52;
+    --brand-grad: linear-gradient(135deg, #EE4A6F 0%, #E63E63 55%, #D6335F 100%);
+    --brand-soft: #FCE7EC;
+    --brand-ring: rgba(230, 62, 99, .14);
+    --green: #1F9D66; --green-soft: #E2F3EA;
+    --red: #DF4B4B;   --red-soft: #FBE9E9;
+    --amber: #C07A1A; --amber-soft: #FBF0DC;
+    --radius: 20px;
+    --shadow-sm: 0 1px 2px rgba(43,33,36,.05);
+    --shadow-md: 0 1px 2px rgba(43,33,36,.04), 0 16px 40px -20px rgba(43,33,36,.14);
+    --shadow-brand: 0 8px 20px -8px rgba(230,62,99,.45);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh; padding-bottom:40px; overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  svg.icon { width:17px; height:17px; flex:none; }
+
+  /* ============ 顶部导航（毛玻璃 sticky） ============ */
+  .topbar {
+    position:sticky; top:0; z-index:60;
+    background:rgba(247,243,240,.85);
+    -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner { max-width:1120px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { display:flex; align-items:center; gap:11px; min-width:0; }
+  .brand-badge {
+    width:38px; height:38px; border-radius:13px; background:var(--brand-grad);
+    display:flex; align-items:center; justify-content:center; flex:none;
+    box-shadow:var(--shadow-brand);
+  }
+  .brand-badge svg { width:22px; height:22px; }
+  .brand-text { min-width:0; }
+  .brand-text h1 { font-size:16.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand-text p { font-size:11.5px; color:var(--muted); margin-top:1px; letter-spacing:.02em; }
+  .sync-pill {
+    display:flex; align-items:center; gap:7px; flex:none;
+    background:var(--surface); border:1px solid var(--line); border-radius:999px;
+    padding:6px 13px; font-size:12px; font-weight:600; color:var(--ink-2); box-shadow:var(--shadow-sm);
+  }
+  .sync-dot { width:8px; height:8px; border-radius:50%; background:#2DBE7B; }
+  .sync-dot.syncing { background:#F0B23E; animation:pulse 1.1s infinite; }
+  .sync-dot.offline { background:#C7BCBF; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  /* ============ Hero（Stripe 式轻盈 mesh 渐变） ============ */
+  .hero {
+    position:relative; padding:44px 20px 74px; text-align:center; overflow:hidden;
+    background:
+      radial-gradient(620px 300px at 12% 8%, rgba(240,85,122,.16), transparent 62%),
+      radial-gradient(520px 280px at 88% 0%, rgba(247,166,107,.20), transparent 60%),
+      radial-gradient(720px 340px at 50% 118%, rgba(230,62,99,.12), transparent 62%),
+      linear-gradient(180deg, #FBF5F2 0%, #F7F3F0 100%);
+  }
+  .hero-eyebrow { font-size:11px; font-weight:800; letter-spacing:.22em; color:var(--brand); margin-bottom:10px; }
+  .hero-title { font-size:clamp(21px, 4.5vw, 30px); font-weight:800; letter-spacing:-.02em; color:var(--ink); }
+  .hero-sub { font-size:13px; color:var(--ink-2); margin-top:10px; letter-spacing:.01em; }
+
+  .container { max-width:1120px; margin:0 auto; padding:0 20px; }
+
+  /* ============ 今天要处理（悬浮卡片，与 Hero 叠层） ============ */
+  .today-card {
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    margin-top:-52px; padding:20px 20px 14px; box-shadow:var(--shadow-md);
+    position:relative; z-index:2;
+  }
+  .today-head { display:flex; align-items:center; gap:9px; margin-bottom:12px; }
+  .title-chip {
+    width:30px; height:30px; border-radius:10px; background:var(--brand-soft);
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+  }
+  .today-head h2 { font-size:15.5px; font-weight:800; letter-spacing:-.01em; }
+  .today-count { background:var(--brand-soft); color:var(--brand-deep); font-size:11.5px; font-weight:800; border-radius:999px; padding:3px 10px; letter-spacing:.02em; }
+  .today-empty { color:var(--muted); font-size:13px; padding:10px 2px; }
+  .today-item {
+    display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:14px;
+    background:#FAF6F4; border:1px solid transparent; margin-bottom:8px; flex-wrap:wrap;
+    transition:border-color .15s, transform .15s;
+  }
+  .today-item:hover { transform:translateY(-1px); }
+  .today-item.overdue { background:var(--red-soft); border-color:#F3CBCB; }
+  .today-item .t-date { font-size:12.5px; font-weight:800; color:var(--red); flex:none; min-width:76px; font-variant-numeric:tabular-nums; }
+  .today-item.upcoming .t-date { color:#2B63D9; }
+  .today-item .t-main { flex:1; min-width:150px; }
+  .today-item .t-name { font-size:14px; font-weight:750; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .today-item .t-sub { font-size:12px; color:var(--ink-2); margin-top:3px; }
+  .tag-overdue { background:var(--red); color:#fff; font-size:10.5px; border-radius:6px; padding:2px 7px; font-weight:800; flex:none; letter-spacing:.03em; }
+  .tag-nodeposit { background:var(--amber-soft); color:var(--amber); border:1px solid #F0D9B5; font-size:10.5px; border-radius:6px; padding:2px 7px; font-weight:800; flex:none; letter-spacing:.03em; }
+
+  /* ============ 按钮 ============ */
+  .btn {
+    border:none; border-radius:12px; min-height:44px; padding:0 18px;
+    font-size:14px; font-weight:750; cursor:pointer; font-family:inherit; letter-spacing:.01em;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    transition:transform .12s ease, box-shadow .15s ease, background .15s ease, opacity .2s;
+  }
+  .btn:hover { transform:translateY(-1px); }
+  .btn:active { transform:translateY(0) scale(.98); }
+  .btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+  .btn-primary { background:var(--brand-grad); color:#fff; box-shadow:var(--shadow-brand); }
+  .btn-ghost { background:var(--surface); color:var(--ink-2); border:1px solid var(--line); box-shadow:var(--shadow-sm); }
+  .btn-sm { min-height:36px; padding:0 13px; font-size:12px; border-radius:9px; }
+  .btn-danger { background:var(--red-soft); color:var(--red); }
+  .btn-ok { background:var(--green-soft); color:var(--green); }
+
+  /* ============ Tab 导航（桌面：分段控件 / 移动：底部栏） ============ */
+  .tabs {
+    display:flex; gap:4px; margin:22px auto 20px; width:max-content; max-width:100%;
+    background:#ECE3E0; border-radius:999px; padding:4px;
+  }
+  .tab-btn {
+    border:none; background:transparent; color:var(--ink-2); border-radius:999px;
+    min-height:42px; padding:0 22px; font-size:14px; font-weight:750; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap;
+    transition:background .15s, color .15s, box-shadow .15s;
+  }
+  .tab-btn.active { background:var(--surface); color:var(--brand-deep); box-shadow:var(--shadow-sm); }
+
+  .panel { display:none; animation:fade .28s ease; }
+  .panel.active { display:block; }
+  @keyframes fade { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  /* ============ 卡片 ============ */
+  .card {
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; box-shadow:var(--shadow-sm); margin-bottom:18px;
+  }
+  .card-title { font-size:15.5px; font-weight:800; letter-spacing:-.01em; margin-bottom:16px; display:flex; align-items:center; gap:9px; }
+
+  /* ============ 表单 ============ */
+  .form-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px 18px; }
+  .form-item { display:flex; flex-direction:column; gap:7px; min-width:0; }
+  .form-item.full { grid-column:1 / -1; }
+  .form-item label { font-size:12.5px; font-weight:750; color:var(--ink-2); letter-spacing:.02em; }
+  .form-item label .req { color:var(--brand); }
+  .form-item input[type=text], .form-item input[type=tel], .form-item input[type=number],
+  .form-item input[type=date], .form-item select, .form-item textarea {
+    border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:16px; font-family:inherit;
+    background:#FBF7F5; color:var(--ink); outline:none; width:100%; min-height:46px;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .form-item input:focus, .form-item select:focus, .form-item textarea:focus {
+    border-color:var(--brand); background:var(--surface); box-shadow:0 0 0 3.5px var(--brand-ring);
+  }
+  .form-item textarea { resize:vertical; min-height:72px; }
+  .check-row { display:flex; align-items:center; gap:9px; min-height:46px; }
+  .check-row input[type=checkbox] { width:19px; height:19px; accent-color:var(--brand); cursor:pointer; }
+  .check-row span { font-size:14px; font-weight:650; }
+  .chip-group { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { position:relative; }
+  .chip input { position:absolute; opacity:0; pointer-events:none; }
+  .chip span {
+    display:inline-flex; align-items:center; min-height:40px; padding:0 15px; border-radius:999px;
+    border:1px solid var(--line); background:#FBF7F5; font-size:13px; font-weight:650; color:var(--ink-2);
+    cursor:pointer; transition:all .15s;
+  }
+  .chip span:hover { border-color:var(--brand); color:var(--brand-deep); }
+  .chip input:checked + span { background:var(--brand-grad); border-color:transparent; color:#fff; box-shadow:var(--shadow-brand); }
+  .travel-extra {
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px 18px; grid-column:1/-1;
+    padding:16px; border:1.5px dashed #F0C3CF; border-radius:14px; background:#FDF5F7;
+  }
+  .travel-extra.hidden { display:none; }
+  .file-box { border:1.5px dashed #F0C3CF; border-radius:14px; padding:15px; background:#FDF5F7; }
+  .file-box input { font-size:14px; width:100%; color:var(--ink-2); }
+  .img-preview { margin-top:11px; display:none; }
+  .img-preview img { max-width:170px; max-height:125px; border-radius:12px; border:1px solid var(--line); object-fit:cover; }
+  .form-actions { margin-top:20px; display:flex; gap:10px; }
+
+  /* ============ 订单汇总 ============ */
+  .filter-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .filter-bar select, .filter-bar input {
+    border:1px solid var(--line); border-radius:12px; padding:10px 13px; font-size:15px;
+    background:#FBF7F5; min-height:46px; font-family:inherit; color:var(--ink); outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .filter-bar select:focus, .filter-bar input:focus { border-color:var(--brand); box-shadow:0 0 0 3.5px var(--brand-ring); background:var(--surface); }
+  .filter-bar input { flex:1; min-width:150px; }
+  .orders-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .orders-count { font-size:12.5px; color:var(--ink-2); font-weight:700; background:#F5EFEC; border-radius:999px; padding:5px 12px; }
+  .orders-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .orders-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:16px; }
+  .order-card {
+    background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:18px;
+    box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:9px;
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .order-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+  .oc-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .oc-name { font-size:16px; font-weight:800; letter-spacing:-.01em; }
+  .oc-date { font-size:12px; color:var(--muted); font-weight:700; font-variant-numeric:tabular-nums; }
+  .badge { font-size:11px; font-weight:800; border-radius:999px; padding:4px 11px; flex:none; letter-spacing:.03em; }
+  .st-待沟通 { background:#F1EFEE; color:#7A6E72; }
+  .st-已报价 { background:#E7EFFD; color:#2B63D9; }
+  .st-已收定金 { background:var(--amber-soft); color:var(--amber); }
+  .st-布置完成 { background:#F0EAFD; color:#7A4FD0; }
+  .st-已结算 { background:var(--green-soft); color:var(--green); }
+  .st-已取消 { background:#F1EFEE; color:#9A8F93; }
+  .oc-row { font-size:13px; color:var(--ink-2); display:flex; gap:7px; flex-wrap:wrap; align-items:baseline; }
+  .oc-row .k { color:var(--muted); flex:none; font-size:12px; font-weight:650; }
+  .oc-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .oc-chip { background:var(--brand-soft); color:var(--brand-deep); font-size:12px; font-weight:750; border-radius:8px; padding:4px 10px; }
+  .oc-money { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--ink-2); align-items:baseline; }
+  .oc-money b { color:var(--brand-deep); font-size:14.5px; font-variant-numeric:tabular-nums; }
+  .oc-deposit-ok { color:var(--green); font-weight:750; }
+  .oc-deposit-no { color:var(--amber); font-weight:750; }
+  .oc-refimg img { max-width:100%; max-height:120px; border-radius:12px; object-fit:cover; border:1px solid var(--line); }
+  .oc-actions { display:flex; gap:8px; margin-top:5px; flex-wrap:wrap; padding-top:11px; border-top:1px solid var(--line); }
+  .oc-actions select {
+    flex:1; min-width:110px; border:1px solid var(--line); border-radius:9px; min-height:36px;
+    font-size:12.5px; padding:0 9px; font-family:inherit; background:#FBF7F5; color:var(--ink); outline:none;
+  }
+  .empty-tip { text-align:center; color:var(--muted); padding:40px 0; font-size:13.5px; grid-column:1/-1; }
+
+  /* ============ 收支统计 ============ */
+  .kpi-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+  .kpi {
+    background:var(--surface); border:1px solid var(--line); border-radius:18px;
+    padding:17px 16px; box-shadow:var(--shadow-sm); transition:transform .15s, box-shadow .2s;
+  }
+  .kpi:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+  .kpi .k-label { font-size:12px; color:var(--ink-2); font-weight:700; display:flex; align-items:center; gap:7px; letter-spacing:.02em; }
+  .kpi .k-dot { width:8px; height:8px; border-radius:3px; flex:none; }
+  .kpi .k-value { font-size:clamp(19px, 2.6vw, 24px); font-weight:800; margin-top:9px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; word-break:break-all; }
+  .kpi.income .k-value { color:var(--green); } .kpi.income .k-dot { background:var(--green); }
+  .kpi.expense .k-value { color:var(--red); } .kpi.expense .k-dot { background:var(--red); }
+  .kpi.profit .k-value { color:var(--brand-deep); } .kpi.profit .k-dot { background:var(--brand); }
+  .kpi.pending .k-value { color:var(--amber); } .kpi.pending .k-dot { background:#E9A23B; }
+  .chart-wrap { overflow-x:auto; }
+  .chart-wrap svg { width:100%; min-width:0; height:auto; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--ink-2); font-weight:600; margin-top:10px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3.5px; margin-right:6px; }
+  .exp-list { display:flex; flex-direction:column; gap:8px; }
+  .exp-item {
+    display:flex; align-items:center; gap:11px; background:#FAF6F4; border:1px solid transparent;
+    border-radius:14px; padding:11px 13px; flex-wrap:wrap; transition:border-color .15s;
+  }
+  .exp-item:hover { border-color:var(--line); }
+  .exp-item .e-main { flex:1; min-width:130px; }
+  .exp-item .e-name { font-size:14px; font-weight:750; }
+  .exp-item .e-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+  .exp-item .e-amount { font-size:15px; font-weight:800; color:var(--red); flex:none; font-variant-numeric:tabular-nums; }
+  .exp-cat { font-size:10.5px; font-weight:800; border-radius:6px; padding:3px 8px; background:var(--red-soft); color:var(--red); flex:none; letter-spacing:.03em; }
+
+  .toast {
+    position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(8px);
+    background:#2B2124; color:#fff; font-size:13.5px; font-weight:650;
+    border-radius:999px; padding:12px 24px; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:99; max-width:86vw; text-align:center;
+    box-shadow:0 12px 32px -10px rgba(43,33,36,.4);
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .offline-banner {
+    display:none; background:var(--amber-soft); color:var(--amber); border:1px solid #F0D9B5;
+    border-radius:12px; padding:12px 14px; font-size:13px; font-weight:650; margin-top:14px;
+  }
+
+  /* ============ 响应式 ============ */
+  @media (max-width:960px) {
+    .kpi-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  }
+  @media (max-width:768px) {
+    body { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+    .hero { padding:32px 20px 66px; }
+    .form-grid, .travel-extra { grid-template-columns:1fr; }
+    .orders-grid { grid-template-columns:1fr; }
+    .card { padding:18px 16px; }
+    .topbar-inner { padding:10px 16px; }
+    .container { padding:0 14px; }
+    .brand-text p { display:none; }
+    .tabs {
+      position:fixed; left:0; right:0; bottom:0; z-index:70; margin:0; width:100%;
+      border-radius:0; padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+      background:rgba(255,255,255,.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+      border-top:1px solid var(--line); box-shadow:0 -6px 24px rgba(43,33,36,.07); gap:6px;
+    }
+    .tab-btn { flex:1; min-height:52px; font-size:12px; flex-direction:column; gap:3px; padding:0 6px; border-radius:14px; }
+    .tab-btn.active { background:var(--brand-soft); box-shadow:none; }
+    .toast { bottom:104px; }
+  }
+  @media (max-width:400px) {
+    .kpi-grid { grid-template-columns:1fr 1fr; gap:10px; }
+    .form-actions { flex-direction:column; }
+    .form-actions .btn { width:100%; }
+  }
+</style>
+</head>
+<body data-page-node-id="rizuV8NmrlZZkODtbuf5IN">
+
+<!-- 顶部导航 -->
+<div class="topbar" data-page-node-id="nRf6NCZFDWIMB5yCYdkpF4">
+  <div class="topbar-inner" data-page-node-id="bTB44qTZEBoGIiETI8HHMI">
+    <div class="brand" data-page-node-id="gImecPkHiVGCL8Xo0VwANo">
+      <div class="brand-badge" data-page-node-id="EHCrRbISY2VCNG9lNAGZMh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="R7UGhciwBTRRqlZ8gdDr54"><path d="M12 2c3.2 0 5.5 2.5 5.5 5.6 0 3.4-2.6 6.4-5.5 6.4s-5.5-3-5.5-6.4C6.5 4.5 8.8 2 12 2z" fill="rgba(255,255,255,.28)" data-page-node-id="0LpONzEB7F0TPwUrKAt4l7"/><path d="M12 14v1.5c0 2-1.5 2.5-1.5 4.5" data-page-node-id="CQf31CpghkjS0GCg5VdR46"/><path d="M10.8 14h2.4l-.4 2h-1.6z" fill="#fff" stroke="none" data-page-node-id="UzqBVfPhtgxOvyPuYMkQmX"/></svg>
+      </div>
+      <div class="brand-text" data-page-node-id="ApYVf264EBeA30rsi85WlK">
+        <h1 data-page-node-id="EG6VptlfmWzXXNuu1cTEKK">喜甜派对🎉布置</h1>
+        <p data-page-node-id="mwQNQenxiXJ5uAInDI8xef">派对布置工作室 · 管理工作台</p>
+      </div>
+    </div>
+    <div class="sync-pill" data-page-node-id="8w7etLGAgr9kCE0I1PirJG"><span class="sync-dot syncing" id="syncDot" data-page-node-id="qnf4gC2tk7y6BriSmh1E1i"></span><span id="syncText" data-page-node-id="6V05VC0TBPY1FpmnCbrSCD">同步中…</span></div>
+  </div>
+</div>
+
+<!-- Hero -->
+<div class="hero" data-page-node-id="B28pBDuMEOJBVLJH5bXCUH">
+  <p class="hero-eyebrow" data-page-node-id="kpbETdDgbjDE0A6WC8OEtR">SWEET PARTY STUDIO</p>
+  <h2 class="hero-title" data-page-node-id="pzPbmUTodTgkpoxn3GsvZr">今天也是制造惊喜的一天</h2>
+  <p class="hero-sub" data-page-node-id="GxC0BvbIvFvB6tUFidRVbw">订婚宴 · 生日派对 · 宝宝周岁宴 · 求婚布置 · 婚房布置 · 气球花束 · 后备箱惊喜 · 私人订制</p>
+</div>
+
+<div class="container" data-page-node-id="bOcavvZYoMBRqGx9ASHR97">
+
+  <!-- 今天要处理 -->
+  <section class="today-card" data-page-node-id="7a5CnJ5ItCgX3lXyDhIa8o">
+    <div class="today-head" data-page-node-id="HLv28DoCIzAntG5sCT3Ack">
+      <span class="title-chip" data-page-node-id="4RZattCFjEodyd7e4SgqUL">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="MXEJ7lWIgqHG27eBD3CaYw"><circle cx="12" cy="12" r="9" data-page-node-id="xZLjTHq05TGFpi2ilnCRNp"/><path d="M12 7v5l3 2" data-page-node-id="u4xdHTvBwRgRgmOVvrFyMh"/></svg>
+      </span>
+      <h2 data-page-node-id="ojVn3uZyYWM8LQZZ9gasxx">今天要处理</h2>
+      <span class="today-count" id="todayCount" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="bUGh1PgGrXe4WtQXjvoxtS">0 项</span>
+    </div>
+    <div id="todayList" data-page-node-id="NssHUgXMMZKbJuYmz0VEP5"><div class="today-empty" data-page-node-id="tQRhB4NhnIREPVb1WCJTxl">数据加载中…</div></div>
+    <div class="offline-banner" id="offlineBanner" data-page-node-id="KZIfo738S0WQPxfwyObGht">当前为离线预览模式，无法连接在线数据表。请在资料库中打开本页面使用完整功能。</div>
+  </section>
+
+  <!-- Tab 导航 -->
+  <nav class="tabs" data-page-node-id="bLC7luppleHYtajrPISyJ9">
+    <button class="tab-btn active" data-tab="form" data-page-node-id="1vUyCnMB2oVuKBiQg9ahSe">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-page-node-id="U4A5Tr7eVjouAnmePIioIy"><path d="M12 5v14M5 12h14" data-page-node-id="8k1p6mAPrZ8ldoisKQKnHg"/></svg>
+      订单录入
+    </button>
+    <button class="tab-btn" data-tab="orders" data-page-node-id="uX3gqOjMD6zzvUhGHkdp85">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-page-node-id="DQbZqoP8tXlUF95UO4ActD"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" data-page-node-id="pVOOlHfdT0Dr6lOFfgFfTa"/></svg>
+      订单汇总
+    </button>
+    <button class="tab-btn" data-tab="finance" data-page-node-id="AJe6JCprPCN3SOSDpTOa4R">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-page-node-id="AHUFQkY20QMDndR3LT6N9J"><path d="M3 3v18h18" data-page-node-id="XJgcLmz3GgkkYRZxUs4few"/><path d="M7 15l4-5 3 3 5-7" data-page-node-id="NFJfEqMBiDci3pzt60ojJ5"/></svg>
+      收支统计
+    </button>
+  </nav>
+
+  <main data-page-node-id="soWIPJHfrSDjiDtYwJ1dJB">
+    <!-- ============ 订单录入 ============ -->
+    <section class="panel active" id="panel-form" data-page-node-id="Rwn36lJaCvtgBWVPLZ1Xrh">
+      <div class="card" data-page-node-id="FdsNCB307Kpfkf2lZnKEdc">
+        <div class="card-title" data-page-node-id="1vHjBPRElHlIAZpBJC53nE">
+          <span class="title-chip" data-page-node-id="LiUE639d5lox4dtFtPUZqi">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="lOt5Nzf5huvHE5LVBh4qpN"><path d="M12 5v14M5 12h14" data-page-node-id="Tge0U3QwnzklZ43a7eUECS"/></svg>
+          </span>
+          新客户订单录入
+        </div>
+        <form id="orderForm" novalidate data-page-node-id="4jbqFoHfs3kFBH5tTF5fME">
+          <div class="form-grid" data-page-node-id="pKS5epKpK17oVODEZoKfxz">
+            <div class="form-item" data-page-node-id="VMb0D56n2HFAJbytk3ivpT">
+              <label data-page-node-id="9XmsYefM5hTcubkJjq7435">客户姓名 <span class="req" data-page-node-id="zqNqugHDBs8fkuLcJfhDKa">*</span></label>
+              <input type="text" name="customer_name" placeholder="如：王女士" required data-page-node-id="rJOqaA9Nb8Ycxbo2tVfe0m">
+            </div>
+            <div class="form-item" data-page-node-id="otL1siarfceT4NbO8EodNO">
+              <label data-page-node-id="OqerYw4rDXhETq8Vu3FcjK">联系电话</label>
+              <input type="tel" name="phone" placeholder="手机号码" inputmode="tel" data-page-node-id="vlFWyA3xZCyuKJRuC7V4SI">
+            </div>
+            <div class="form-item" data-page-node-id="XDzIe6H1VoqHzwJuyac6ZP">
+              <label data-page-node-id="GYlOzbsvbfycV0FjzAv6xi">客户来源 <span class="req" data-page-node-id="Fn5OCpE3ln6AMOU3UtwVug">*</span></label>
+              <select name="source" id="fSource" required data-page-node-id="YquIBTZAZX0UpK0OXxPkyh"><option value="" data-page-node-id="C0GpGtsCdYiNGgqjnzMa12">加载中…</option></select>
+            </div>
+            <div class="form-item" data-page-node-id="6dSVPPQWnrP9YU0IuHFj89">
+              <label data-page-node-id="V6BZ21k4slzBIKiDsDRxUs">布置日期 <span class="req" data-page-node-id="ti5Fa3HqrTDG2H7WLzHMP1">*</span></label>
+              <input type="date" name="party_date" required data-page-node-id="s51yDDnmD68DeSt6FOeDAK">
+            </div>
+            <div class="form-item full" data-page-node-id="07JAbNLsNGOICS2PmFL9Lj">
+              <label data-page-node-id="ZDWufItYeDGISpvMNcPFAi">布置内容（可多选）</label>
+              <div class="chip-group" id="decorGroup" data-page-node-id="VEbxb6NnEiQgOQjXwpQEy3"></div>
+            </div>
+            <div class="form-item" data-page-node-id="rkDIygxAiUyDVHeDtQ9YbJ">
+              <label data-page-node-id="9zkuxxh1FdSOf3Hrurd76F">布置风格</label>
+              <input type="text" name="style" placeholder="如：韩式简约 / 森系ins风" data-page-node-id="jXHp1NDeTsJT3FPTlhlIAX">
+            </div>
+            <div class="form-item" data-page-node-id="7msYdXAnbtdJYEI5Ds6fwH">
+              <label data-page-node-id="SUH9B95xsQhTXF2ds47eka">订单状态</label>
+              <select name="status" id="fStatus" data-page-node-id="fdEaoZImxMatn86NJIMNpR"><option value="" data-page-node-id="EpYqcw30gOT7pxFOy53j7S">加载中…</option></select>
+            </div>
+            <div class="form-item" data-page-node-id="b6TbeV5jUKqEvgyHUkujHP">
+              <label data-page-node-id="BQRP5qSft9qSP4KbZrb9iP">报价（¥）</label>
+              <input type="number" name="quote" placeholder="0.00" min="0" step="0.01" inputmode="decimal" data-page-node-id="j8ErEbY4T8RSwgLyf5xCsm">
+            </div>
+            <div class="form-item" data-page-node-id="cv6PkgmfDpxqdn9zxd42LP">
+              <label data-page-node-id="pdlmdEoRrvEACgZZdrFjO2">定价金额（¥）</label>
+              <input type="number" name="final_price" placeholder="0.00" min="0" step="0.01" inputmode="decimal" data-page-node-id="JpE9E7wAFfYf7tW5jeqFEY">
+            </div>
+            <div class="form-item" data-page-node-id="zTeCvhqqZO2SVnNUtLpjG5">
+              <label data-page-node-id="kgBKXhdF8VOLiPl3oQxSXR">定金</label>
+              <div class="check-row" data-page-node-id="Y9FANy4SASdORClFCIEmei"><input type="checkbox" name="deposit_paid" id="fDeposit" data-page-node-id="5reG5VH2WqcELvjzOYE6bf"><span data-page-node-id="SWipClydcmuAWwQciLnPEw">已收定金</span></div>
+            </div>
+            <div class="form-item" data-page-node-id="OKTovqjzzFzPGi8JrihtBf">
+              <label data-page-node-id="acMH7z3h0ZTie3M5grS9rk">出城</label>
+              <div class="check-row" data-page-node-id="jIVvvFBP9DIINf2vzk5V7q"><input type="checkbox" name="need_travel" id="fTravel" data-page-node-id="Pn2V35CJCytHhMhTRk9S5G"><span data-page-node-id="NSLYJxBHtxm5fbjUevgXKh">需收出城费</span></div>
+            </div>
+            <div class="travel-extra hidden" id="travelExtra" data-page-node-id="jzzPXolfxwVqDTuMBOzGZr">
+              <div class="form-item" data-page-node-id="eLaI9ttX1dwXYHVMkA3iCQ">
+                <label data-page-node-id="1x4yqhXARxKp1tosNnLsOY">出城费金额（¥）</label>
+                <input type="number" name="travel_fee" placeholder="0.00" min="0" step="0.01" inputmode="decimal" data-page-node-id="AWN03w0LJEAiKiGQTZBZDO">
+              </div>
+              <div class="form-item" data-page-node-id="BdfUrppbR0vcwr7ufbsYF7">
+                <label data-page-node-id="HkE0VNtpPq6UrwHMw4KPrR">出城车辆车牌</label>
+                <input type="text" name="car_plate" placeholder="如：粤A·12345" data-page-node-id="nEdHFJT76i1PgwZrPTznYs">
+              </div>
+            </div>
+            <div class="form-item full" data-page-node-id="sxHal770317XNiPeiH9IBL">
+              <label data-page-node-id="YxaxQhsqD30OIsRSEdlkrz">参考图（最多 1 张，≤10MB）</label>
+              <div class="file-box" data-page-node-id="TfVwSq5P67xzBnFvCePSJY">
+                <input type="file" name="ref_image" id="fImage" accept="image/png,image/jpeg,image/webp,image/gif" data-page-node-id="edkBJjeqvKPaGhChU3DNMq">
+                <div class="img-preview" id="imgPreview" data-page-node-id="EpHTQMVEqlo5CEwVhQA6CT"><img id="imgPreviewImg" alt="参考图预览" data-page-node-id="sSh45mmH6ANVL6R8eaQLtl"></div>
+              </div>
+            </div>
+            <div class="form-item full" data-page-node-id="6IckhLOxXtGOA3RiAn3IEh">
+              <label data-page-node-id="MWjEqImYqis9xDVBK1TOuH">备注</label>
+              <textarea name="note" placeholder="特殊需求、场地信息等"></textarea>
+            </div>
+          </div>
+          <div class="form-actions" data-page-node-id="EeP3Kn1FGHJLoyKuOVHeco">
+            <button type="submit" class="btn btn-primary" id="orderSubmitBtn" style="flex:1;" data-page-node-id="gU4xRlGCPcqRszWnioFAHQ">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" data-page-node-id="lN1mrmlzhskeDETwFC1ZUq"><path d="M5 13l4 4L19 7" data-page-node-id="hhrQmPFiDVFdlHTb3mW9QV"/></svg>
+              保存订单
+            </button>
+            <button type="button" class="btn btn-ghost" id="orderResetBtn" data-page-node-id="C53D4iGsamrs8Ws2FmZKfg">清空重填</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ 订单汇总 ============ -->
+    <section class="panel" id="panel-orders" data-page-node-id="enO6WQhfp1sKYG7BOQfYll">
+      <div class="card" data-page-node-id="ekXntD7c1ymXhO4cTWZz3I">
+        <div class="card-title" data-page-node-id="xMAX9CsCrxBGeJLPhPWJ3t">
+          <span class="title-chip" data-page-node-id="LO1NWRCN5Hb1oHaX2CCgaR">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="Ya7JhcWVAgwNe0axh5oaF3"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" data-page-node-id="TDCeo6ZtdaqVxwQL4N0jpP"/></svg>
+          </span>
+          全部订单
+        </div>
+        <div class="filter-bar" data-page-node-id="g3GA24DKRAvbcNTbFEEMkl">
+          <select id="filterSource" data-page-node-id="tWwKK2YeTI3hpLssn7Z85r"><option value="" data-page-node-id="KPN1TRfqyu41vhFU8Qo3AU">全部来源</option></select>
+          <select id="filterStatus" data-page-node-id="Q8I1FzmoX4WY85rfOVjAFK"><option value="" data-page-node-id="nN7xtbEEocmdim4D9zlG6X">全部状态</option></select>
+          <input type="text" id="filterKw" placeholder="搜索姓名 / 风格 / 车牌 / 备注" data-page-node-id="dhTG7CFCagMuOLHGfc3B3U">
+        </div>
+        <div class="orders-meta" data-page-node-id="OlH0cLXGiEmdvP6FpM8BZV">
+          <span class="orders-count" id="ordersCount" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="U4BETf4do5iVrFVy73KFPK">共 0 单</span>
+          <div class="orders-actions" data-page-node-id="LzFAxfjXCHgcIYbdCfyZmR">
+            <button class="btn btn-ghost btn-sm" id="exportBtn" data-page-node-id="FZ9XE2ZnQSmEsNkfNkGjxL">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-page-node-id="8Gdc9QDkxiJZ0gKjXyf7rH"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" data-page-node-id="DZ9HGVfBEpUQx9OVJvESAs"/></svg>
+              导出 JSON 备份
+            </button>
+            <button class="btn btn-danger btn-sm" id="clearSampleBtn" data-page-node-id="TySDRA5zDehEcBJlS7jyH0">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" data-page-node-id="ygkVYb1wfmbvS8gI4olkyq"><path d="M4 7h16M9 7V5h6v2m-8 0l1 13h8l1-13" data-page-node-id="2RFKAFOOaDIufk8lL10eT0"/></svg>
+              清空示例数据
+            </button>
+          </div>
+        </div>
+        <div class="orders-grid" id="ordersList" data-page-node-id="Awd4ddKT4V1luFSBgNoWv1"></div>
+      </div>
+    </section>
+
+    <!-- ============ 收支统计 ============ -->
+    <section class="panel" id="panel-finance" data-page-node-id="iGdkNKhQ1HXwXqM7CyhRHs">
+      <div class="kpi-grid" data-page-node-id="S7mk10Qxye6guGF2XCMHTK">
+        <div class="kpi income" data-page-node-id="hnzz2u6U8gZTsODULRefjt">
+          <div class="k-label" data-page-node-id="JIXbsF01bC48Wjfncrg0dW"><span class="k-dot" data-page-node-id="M3NacJbd2bA3OWvQcOvVoG"></span>总收入（含出城费）</div>
+          <div class="k-value" id="kpiIncome" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="FQ8dp5P1F4bcOYI4och2rX">¥0</div>
+        </div>
+        <div class="kpi expense" data-page-node-id="6eDJtxomxIjYtrn4ItkGLf">
+          <div class="k-label" data-page-node-id="khPZLGz0G1t8Ss4wyyMsuE"><span class="k-dot" data-page-node-id="D3edWSe9z8EfSdcBOKQwKb"></span>总支出</div>
+          <div class="k-value" id="kpiExpense" data-sp-bindable="database" data-sp-database-id="119pfhf6ZrGUoZaqRE4GEK" data-page-node-id="loDFVUsABJMj79IFYGnEOq">¥0</div>
+        </div>
+        <div class="kpi profit" data-page-node-id="ckGphGhABIAbxT5P6U5OXs">
+          <div class="k-label" data-page-node-id="kA34TkZfM0cRFLxXdnK5k7"><span class="k-dot" data-page-node-id="57rjB95fPSg74nMvzFEWmO"></span>净利润</div>
+          <div class="k-value" id="kpiProfit" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="6OS7kNCOetl18cMhhRXNdR">¥0</div>
+        </div>
+        <div class="kpi pending" data-page-node-id="GqRyEcGNC7vm0tygVN6eSv">
+          <div class="k-label" data-page-node-id="oBbk3YqfzLEhTLTSa1I4jY"><span class="k-dot" data-page-node-id="kbGx9owgqr0qO7Q0rZRrhK"></span>待收尾款</div>
+          <div class="k-value" id="kpiPending" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="FEWpagT312m0vlbEzLkg6M">¥0</div>
+        </div>
+      </div>
+
+      <div class="card" data-page-node-id="RTCbGqWtTd1BjTWxTxOq4C">
+        <div class="card-title" data-page-node-id="C0F0WKKnyPG9ksVIB9SqSg">
+          <span class="title-chip" data-page-node-id="dye9scMA3GcWlxhqEfrZNU">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="Irdr8O9DQKS3FZtUWJHXIy"><path d="M3 3v18h18" data-page-node-id="30jxNDXCyzy3f1BDQhh6Vx"/><path d="M7 15l4-5 3 3 5-7" data-page-node-id="xR6F2QFPlKxuY1uta5yE6G"/></svg>
+          </span>
+          近 6 个月收支对比
+        </div>
+        <div class="chart-wrap" id="monthChart" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo" data-page-node-id="n2dSkyFRr2Sr5E0v41Tukj"></div>
+        <div class="legend" data-page-node-id="qF8HVH6zPWAuLR3DlkWYIX"><span data-page-node-id="2ttvCAN8PskWVt1TtidiHB"><i style="background:#22c55e;" data-page-node-id="wCaPt2NvKvHaMaTSO5iboa"></i>收入</span><span data-page-node-id="PlyRLuVfBXPuaxagVIPNLn"><i style="background:#ef4444;" data-page-node-id="Xtwp1Q8XgA5ndqcid5fWuJ"></i>支出</span></div>
+      </div>
+
+      <div class="card" data-page-node-id="4Kai7Nchz5n2zXKPFCf54r">
+        <div class="card-title" data-page-node-id="MFI4Pg3GYRHZ4Ou8ByDjIG">
+          <span class="title-chip" data-page-node-id="a0uEk7ydIJXD2dtQnjebis">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="2KmrGxBKe1JFCWRLDD9wlZ"><circle cx="12" cy="12" r="9" data-page-node-id="C2E6pKAXtZqgWN2HssRYoD"/><path d="M12 3v9h9" data-page-node-id="uJ0kT5GEjVkLmTylvO37v7"/></svg>
+          </span>
+          支出类别占比
+        </div>
+        <div class="chart-wrap" id="catChart" data-sp-bindable="database" data-sp-database-id="119pfhf6ZrGUoZaqRE4GEK" data-page-node-id="eTKJ9Vz5j80ZB49BDi7ZFr"></div>
+        <div class="legend" id="catLegend" data-page-node-id="eqi2heURCG48NUOzqDaZCm"></div>
+      </div>
+
+      <div class="card" data-page-node-id="CWbeJU7emq1fi1isPLebop">
+        <div class="card-title" data-page-node-id="SvNvJCOCSGfmDIfNb8VmUy">
+          <span class="title-chip" data-page-node-id="dybojQUXK7kyTqr86FrAKY">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="cJEskUkGeb81snfZaQWlx4"><path d="M12 5v14M5 12h14" data-page-node-id="jmsvNt4uJ72NPKFULtKOCW"/></svg>
+          </span>
+          记一笔支出
+        </div>
+        <form id="expenseForm" novalidate data-page-node-id="JADKA9YL1OjLgLjUaghaD4">
+          <div class="form-grid" data-page-node-id="iX70KaI7Pa8Dh6dE9ibZ5t">
+            <div class="form-item" data-page-node-id="PMsAXv6KCBCt6sv7pBxXCk">
+              <label data-page-node-id="X0TrcBalHHwXzFDfVF3XtB">支出项目 <span class="req" data-page-node-id="pYlVRmrCrgn1zCWsnmDm51">*</span></label>
+              <input type="text" name="exp_item" placeholder="如：气球采购" required data-page-node-id="4TcU9hbSRc0n2y1n4IHXYz">
+            </div>
+            <div class="form-item" data-page-node-id="M1yoj1dN45CdwsRRGOomn3">
+              <label data-page-node-id="OC1P4aHNDAlbAvNLh6sVP9">支出类别</label>
+              <select name="exp_cat" id="fExpCat" data-page-node-id="WLDmQ9scd4RlExt8fjE51E"><option value="" data-page-node-id="rKWgv4xyiww7dl2Sc2EWHo">加载中…</option></select>
+            </div>
+            <div class="form-item" data-page-node-id="3XpeX5WqadKwDtEdWxeGFq">
+              <label data-page-node-id="byYdFh7tREyOmCLPT8uh3M">金额（¥） <span class="req" data-page-node-id="Edmy3RVs5QImG12fqF21f9">*</span></label>
+              <input type="number" name="exp_amount" placeholder="0.00" min="0" step="0.01" inputmode="decimal" required data-page-node-id="CUrgXKJjfHGn3RcnHYTU8U">
+            </div>
+            <div class="form-item" data-page-node-id="H9QaHjcGJsUCUAM7I4HYUm">
+              <label data-page-node-id="s7LN828YAHMej3sk9EIx1C">日期</label>
+              <input type="date" name="exp_date" id="fExpDate" data-page-node-id="YHpsxtL6X6LYbolhqC7Dvs">
+            </div>
+            <div class="form-item full" data-page-node-id="C6hBD4jIESNQ3hEwXihpIY">
+              <label data-page-node-id="HdTrm82gHm4CGovpi6YWcs">备注</label>
+              <input type="text" name="exp_note" placeholder="选填" data-page-node-id="9q3Sd4lOZQAGqmBuVHlbIM">
+            </div>
+          </div>
+          <div class="form-actions" data-page-node-id="DuzbWOOYzaRec74b25GOZP">
+            <button type="submit" class="btn btn-primary" id="expSubmitBtn" style="flex:1;" data-page-node-id="EATAFllwD6YxqvbmdTx9Xd">保存支出</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" data-page-node-id="ceq1eEggnV5Jp2TJfO9Sk7">
+        <div class="card-title" data-page-node-id="BQoKk1U9bhxIX9y5An3p1y">
+          <span class="title-chip" data-page-node-id="FydDULDURC6LZV4yEeGcaG">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#C92A52" stroke-width="2" stroke-linecap="round" data-page-node-id="HD6NucZrDdvJWeDRksDVVb"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" data-page-node-id="IpIFIoXwVVvzTYPw1tvYvt"/></svg>
+          </span>
+          支出明细
+        </div>
+        <div class="exp-list" id="expenseList" data-page-node-id="Y2qvogi9W9Q8PFV2ioO2Xu"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" data-page-node-id="WpZyzUWfmoj9P0te8GLcSD"></div>
+
+<script>
+(function () {
+  'use strict';
+  var ORDERS_DB = '9lxt8l7oZiwhfN3G8ZBFvo';
+  var EXPENSES_DB = '119pfhf6ZrGUoZaqRE4GEK';
+  var DATABASE_ID = '9lxt8l7oZiwhfN3G8ZBFvo';
+  var db = (window.__SMART_PAGE__ && window.__SMART_PAGE__.database) || null;
+
+  var state = {
+    orders: [], expenses: [],
+    options: { source: [], decor: [], status: [], expCat: [] },
+    filters: { source: '', status: '', kw: '' }
+  };
+  var pendingImage = null; // { blob, name, dataUrl }
+  var refreshTimer = null;
+
+  /* ---------- 工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtMoney(n) {
+    n = Number(n) || 0;
+    return '¥' + n.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  }
+  function fmtDate(iso) { return iso ? String(iso).slice(0, 10) : ''; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function addDaysStr(base, days) {
+    var p = base.split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + days);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function debounce(fn, ms) {
+    var t = null;
+    return function () { var args = arguments; if (t) clearTimeout(t); t = setTimeout(function () { t = null; fn.apply(null, args); }, ms); };
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 2400);
+  }
+  function setSync(mode) {
+    var dot = $('syncDot'), txt = $('syncText');
+    if (mode === 'syncing') { dot.className = 'sync-dot syncing'; txt.textContent = '同步中…'; }
+    else if (mode === 'ok') { dot.className = 'sync-dot'; txt.textContent = '已同步'; }
+    else { dot.className = 'sync-dot offline'; txt.textContent = '离线模式'; }
+  }
+
+  /* ---------- IndexedDB 参考图提交前缓存（防登录跳转丢图） ---------- */
+  var IDB_NAME = 'sp_form_img', IDB_STORE = 'f';
+  var IMG_KEY = location.pathname + '::图片#0';
+  var IMG_FLAG_KEY = 'sp_img_flag_' + location.pathname;
+
+  function idbOpen() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('no idb')); return; }
+      var req = indexedDB.open(IDB_NAME);
+      req.onupgradeneeded = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains(IDB_STORE)) {
+          var v = d.version + 1;
+          d.close();
+          var req2 = indexedDB.open(IDB_NAME, v);
+          req2.onupgradeneeded = function (e2) {
+            var d2 = e2.target.result;
+            if (!d2.objectStoreNames.contains(IDB_STORE)) d2.createObjectStore(IDB_STORE);
+          };
+          req2.onsuccess = function (e3) { resolve(e3.target.result); };
+          req2.onerror = function () { reject(new Error('idb reopen failed')); };
+          req2.onblocked = function () { reject(new Error('idb blocked')); };
+          return;
+        }
+        resolve(d);
+      };
+      req.onerror = function () { reject(new Error('idb open failed')); };
+      req.onblocked = function () { reject(new Error('idb blocked')); };
+    });
+  }
+  function idbPut(key, value) {
+    return idbOpen().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = d.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+          tx.oncomplete = function () { d.close(); resolve(); };
+          tx.onerror = function () { d.close(); reject(new Error('put failed')); };
+        } catch (err) { d.close(); reject(err); }
+      });
+    });
+  }
+  function idbGet(key) {
+    return idbOpen().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = d.transaction(IDB_STORE, 'readonly');
+          var rq = tx.objectStore(IDB_STORE).get(key);
+          rq.onsuccess = function () { d.close(); resolve(rq.result || null); };
+          rq.onerror = function () { d.close(); reject(new Error('get failed')); };
+        } catch (err) { d.close(); reject(err); }
+      });
+    });
+  }
+  function idbDel(key) {
+    return idbOpen().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = d.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(key);
+          tx.oncomplete = function () { d.close(); resolve(); };
+          tx.onerror = function () { d.close(); reject(new Error('delete failed')); };
+        } catch (err) { d.close(); reject(err); }
+      });
+    });
+  }
+  function writeImgFlag(n) {
+    try { localStorage.setItem(IMG_FLAG_KEY, JSON.stringify({ n: n, ts: Date.now() })); } catch (e) {}
+  }
+  function readImgFlag() {
+    try { var s = localStorage.getItem(IMG_FLAG_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function clearImageCache() {
+    pendingImage = null;
+    try { localStorage.removeItem(IMG_FLAG_KEY); } catch (e) {}
+    idbDel(IMG_KEY).catch(function () {});
+    var pv = $('imgPreview'); if (pv) pv.style.display = 'none';
+    var fi = $('fImage'); if (fi) fi.value = '';
+  }
+  function showImagePreview(dataUrl) {
+    var pv = $('imgPreview'), img = $('imgPreviewImg');
+    if (pv && img) { img.src = dataUrl; pv.style.display = 'block'; }
+  }
+  function onImageChange() {
+    var input = $('fImage');
+    var file = input.files && input.files[0];
+    if (!file) { clearImageCache(); return; }
+    if (file.size > 10 * 1024 * 1024) { toast('图片不能超过 10MB'); clearImageCache(); return; }
+    // 先清旧批再存新图
+    idbDel(IMG_KEY).catch(function () {}).then(function () {
+      return idbPut(IMG_KEY, file).catch(function () {});
+    }).then(function () { writeImgFlag(1); });
+    var reader = new FileReader();
+    reader.onload = function () {
+      pendingImage = { blob: file, name: file.name, dataUrl: String(reader.result) };
+      showImagePreview(pendingImage.dataUrl);
+    };
+    reader.readAsDataURL(file);
+  }
+  function restoreImageCache() {
+    var flag = readImgFlag();
+    if (!flag || !flag.n || (Date.now() - flag.ts > 48 * 3600 * 1000)) {
+      if (flag) clearImageCache();
+      return;
+    }
+    idbGet(IMG_KEY).then(function (blob) {
+      if (!blob) return;
+      var url = null;
+      try { url = URL.createObjectURL(blob); } catch (e) { return; }
+      pendingImage = { blob: blob, name: '参考图', dataUrl: url };
+      showImagePreview(url);
+    }).catch(function () {});
+  }
+
+  /* ---------- 表单输入本地缓存（防跳转载丢内容） ---------- */
+  var FORM_CACHE_KEY = 'wb_xt_order_form';
+  var CACHED_FIELDS = ['customer_name', 'phone', 'source', 'style', 'party_date', 'status', 'quote', 'deposit_paid', 'final_price', 'need_travel', 'travel_fee', 'car_plate', 'note'];
+  function saveFormCache() {
+    try {
+      var form = $('orderForm'), data = {};
+      CACHED_FIELDS.forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (!el) return;
+        data[n] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      var decor = [];
+      Array.prototype.forEach.call(form.querySelectorAll('[name="decor_content"]:checked'), function (el) { decor.push(el.value); });
+      data.decor_content = decor;
+      localStorage.setItem(FORM_CACHE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+  var saveFormCacheDebounced = debounce(saveFormCache, 300);
+  function restoreFormCache() {
+    try {
+      var s = localStorage.getItem(FORM_CACHE_KEY);
+      if (!s) return;
+      var data = JSON.parse(s), form = $('orderForm');
+      CACHED_FIELDS.forEach(function (n) {
+        var el = form.querySelector('[name="' + n + '"]');
+        if (!el || data[n] == null) return;
+        if (el.type === 'checkbox') el.checked = !!data[n]; else el.value = data[n];
+      });
+      if (data.decor_content && data.decor_content.length) {
+        Array.prototype.forEach.call(form.querySelectorAll('[name="decor_content"]'), function (el) {
+          el.checked = data.decor_content.indexOf(el.value) !== -1;
+        });
+      }
+      toggleTravelExtra();
+    } catch (e) {}
+  }
+  function clearFormCache() {
+    try { localStorage.removeItem(FORM_CACHE_KEY); } catch (e) {}
+  }
+
+  /* ---------- Schema 与选项渲染 ---------- */
+  function fillSelect(sel, opts, placeholder, useText) {
+    sel.innerHTML = '';
+    if (placeholder != null) {
+      var o0 = document.createElement('option');
+      o0.value = ''; o0.textContent = placeholder;
+      sel.appendChild(o0);
+    }
+    opts.forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = useText ? opt.text : opt.id;
+      o.textContent = opt.text;
+      sel.appendChild(o);
+    });
+  }
+  function renderSelectOptions() {
+    fillSelect($('fSource'), state.options.source, '请选择来源');
+    fillSelect($('fStatus'), state.options.status, null);
+    // 默认选中「待沟通」
+    state.options.status.forEach(function (opt) {
+      if (opt.text === '待沟通') $('fStatus').value = opt.id;
+    });
+    // 布置内容多选 chips
+    var group = $('decorGroup');
+    group.innerHTML = '';
+    state.options.decor.forEach(function (opt) {
+      var lab = document.createElement('label');
+      lab.className = 'chip';
+      lab.innerHTML = '<input type="checkbox" name="decor_content" value="' + esc(opt.id) + '"><span>' + esc(opt.text) + '</span>';
+      group.appendChild(lab);
+    });
+    // 筛选下拉（值用文本，便于和行数据比对）
+    fillSelect($('filterSource'), state.options.source, '全部来源', true);
+    fillSelect($('filterStatus'), state.options.status, '全部状态', true);
+    fillSelect($('fExpCat'), state.options.expCat, '请选择类别');
+  }
+
+  /* ---------- 数据加载（分页拉全量） ---------- */
+  function loadAll(dbId, sortField, startCursor, acc, guard) {
+    acc = acc || []; guard = guard || 0;
+    if (guard > 100) return Promise.resolve(acc);
+    var req = dbId === ORDERS_DB
+      ? db.query({
+          databaseId: '9lxt8l7oZiwhfN3G8ZBFvo',
+          sorts: [{ property: sortField, direction: 'descending' }],
+          pageSize: 200,
+          startCursor: startCursor
+        })
+      : db.query({
+          databaseId: '119pfhf6ZrGUoZaqRE4GEK',
+          sorts: [{ property: sortField, direction: 'descending' }],
+          pageSize: 200,
+          startCursor: startCursor
+        });
+    return req.then(function (r) {
+      acc = acc.concat(r.results || []);
+      var next = r.nextCursor;
+      if (r.hasMore && next && next !== startCursor && (r.results || []).length) {
+        return loadAll(dbId, sortField, next, acc, guard + 1);
+      }
+      return acc;
+    });
+  }
+  function loadAllData() {
+    if (!db) return;
+    setSync('syncing');
+    Promise.all([
+      loadAll(ORDERS_DB, '布置日期'),
+      loadAll(EXPENSES_DB, '日期')
+    ]).then(function (r) {
+      state.orders = r[0];
+      state.expenses = r[1];
+      setSync('ok');
+      refreshAll();
+    }).catch(function (err) {
+      console.error('[database] 数据加载失败:', err);
+      setSync('ok');
+      refreshAll();
+    });
+  }
+  function subscribeUpdates() {
+    if (!db || typeof db.onUpdated !== 'function') return;
+    db.onUpdated(function (payload) {
+      var ids = (payload && payload.databaseIds) || [];
+      if (ids.indexOf(ORDERS_DB) === -1 && ids.indexOf(EXPENSES_DB) === -1) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(function () { refreshTimer = null; loadAllData(); }, 300);
+    });
+  }
+
+  /* ---------- 统一刷新入口 ---------- */
+  function refreshAll() {
+    renderToday();
+    renderOrders();
+    renderFinance();
+  }
+
+  /* ---------- 今天要处理 ---------- */
+  function isDone(st) { return st === '已结算' || st === '已取消'; }
+  function renderToday() {
+    var list = $('todayList'), count = $('todayCount');
+    var t = todayStr(), soon = addDaysStr(t, 3);
+    var items = [];
+    state.orders.forEach(function (o) {
+      var st = o['订单状态'] || '待沟通';
+      if (isDone(st)) return;
+      var d = fmtDate(o['布置日期']);
+      if (!d) return;
+      var kind = null;
+      if (d < t) kind = 'overdue';
+      else if (d === t) kind = 'today';
+      else if (d <= soon) kind = 'upcoming';
+      if (kind) items.push({ o: o, d: d, kind: kind });
+    });
+    items.sort(function (a, b) {
+      var rank = { overdue: 0, today: 1, upcoming: 2 };
+      if (rank[a.kind] !== rank[b.kind]) return rank[a.kind] - rank[b.kind];
+      return a.d < b.d ? -1 : 1;
+    });
+    count.textContent = items.length + ' 项';
+    if (!items.length) {
+      list.innerHTML = '<div class="today-empty">今天没有待处理的订单，太棒了 🎈</div>';
+      return;
+    }
+    var html = '';
+    items.forEach(function (it) {
+      var o = it.o;
+      var name = o['客户姓名'] || '未命名';
+      var decor = (o['布置内容'] || []).join(' + ') || '布置';
+      var noDeposit = !o['是否已收定金'];
+      var badge = it.kind === 'overdue' ? '<span class="tag-overdue">已逾期</span>' : '';
+      var dep = noDeposit ? '<span class="tag-nodeposit">未收定金</span>' : '';
+      var action = (it.kind === 'overdue' || it.kind === 'today')
+        ? '<button class="btn btn-ok btn-sm" data-action="finish" data-id="' + esc(o._id) + '">标记布置完成</button>'
+        : '<button class="btn btn-ghost btn-sm" data-action="view" data-id="' + esc(o._id) + '" data-name="' + esc(name) + '">查看订单</button>';
+      html += '<div class="today-item ' + (it.kind === 'overdue' ? 'overdue' : (it.kind === 'upcoming' ? 'upcoming' : '')) + '" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo">'
+        + '<span class="t-date">' + esc(it.d.slice(5).replace('-', '月')) + '日</span>'
+        + '<div class="t-main"><div class="t-name">' + esc(name) + ' ' + badge + dep + '</div>'
+        + '<div class="t-sub">' + esc(decor) + ' · ' + esc(o['布置风格'] || '风格未定') + ' · ' + esc(o['订单状态'] || '待沟通') + '</div></div>'
+        + action + '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+  /* ---------- 订单汇总 ---------- */
+  function renderOrders() {
+    var grid = $('ordersList'), countEl = $('ordersCount');
+    var f = state.filters;
+    var rows = state.orders.filter(function (o) {
+      if (f.source && (o['客户来源'] || '') !== f.source) return false;
+      if (f.status && (o['订单状态'] || '') !== f.status) return false;
+      if (f.kw) {
+        var hay = [o['客户姓名'], o['布置风格'], o['出城车辆车牌'], o['备注']].join(' ');
+        if (hay.indexOf(f.kw) === -1) return false;
+      }
+      return true;
+    });
+    countEl.textContent = '共 ' + rows.length + ' 单';
+    if (!rows.length) {
+      grid.innerHTML = '<div class="empty-tip">没有符合条件的订单</div>';
+      return;
+    }
+    var html = '';
+    rows.forEach(function (o) {
+      var st = o['订单状态'] || '待沟通';
+      var decor = (o['布置内容'] || []).map(function (x) { return '<span class="oc-chip">' + esc(x) + '</span>'; }).join('');
+      var imgs = o['参考图'];
+      var imgSrc = (imgs && imgs[0] && imgs[0].imageUrl) ? imgs[0].imageUrl : '';
+      var depositTxt = o['是否已收定金'] ? '<span class="oc-deposit-ok">已收定金</span>' : '<span class="oc-deposit-no">未收定金</span>';
+      var travelTxt = o['是否需出城费']
+        ? ('需出城费 ' + fmtMoney(o['出城费金额']) + (o['出城车辆车牌'] ? ' · ' + esc(o['出城车辆车牌']) : ''))
+        : '无需出城费';
+      var statusOpts = '';
+      state.options.status.forEach(function (opt) {
+        statusOpts += '<option value="' + esc(opt.id) + '"' + (opt.text === st ? ' selected' : '') + '>' + esc(opt.text) + '</option>';
+      });
+      html += '<div class="order-card" data-sp-bindable="database" data-sp-database-id="9lxt8l7oZiwhfN3G8ZBFvo">'
+        + '<div class="oc-head"><span class="oc-name" data-field="客户姓名">' + esc(o['客户姓名'] || '未命名') + '</span><span class="badge st-' + esc(st) + '">' + esc(st) + '</span></div>'
+        + '<div class="oc-row"><span class="k">布置日期</span><span class="oc-date" data-field="布置日期">' + esc(fmtDate(o['布置日期']) || '未定') + '</span><span class="k">来源</span><span data-field="客户来源">' + esc(o['客户来源'] || '-') + '</span></div>'
+        + '<div class="oc-chips" data-field="布置内容">' + (decor || '<span class="oc-chip">布置内容待定</span>') + '</div>'
+        + '<div class="oc-row"><span class="k">风格</span><span data-field="布置风格">' + esc(o['布置风格'] || '-') + '</span><span class="k">电话</span><span data-field="联系电话">' + esc(o['联系电话'] || '-') + '</span></div>'
+        + '<div class="oc-money"><span>报价 <b data-field="报价">' + fmtMoney(o['报价']) + '</b></span><span>定价 <b data-field="定价金额">' + fmtMoney(o['定价金额']) + '</b></span><span data-field="是否已收定金">' + depositTxt + '</span></div>'
+        + '<div class="oc-row"><span class="k">出城</span><span data-field="是否需出城费">' + travelTxt + '</span></div>'
+        + (o['备注'] ? '<div class="oc-row"><span class="k">备注</span><span data-field="备注">' + esc(o['备注']) + '</span></div>' : '')
+        + (imgSrc ? '<div class="oc-refimg" data-field="参考图"><img src="' + esc(imgSrc) + '" alt="参考图" loading="lazy"></div>' : '')
+        + '<div class="oc-actions">'
+        + '<select data-action="status" data-id="' + esc(o._id) + '">' + statusOpts + '</select>'
+        + (!o['是否已收定金'] ? '<button class="btn btn-ok btn-sm" data-action="deposit" data-id="' + esc(o._id) + '">收定金</button>' : '')
+        + '<button class="btn btn-danger btn-sm" data-action="delete" data-id="' + esc(o._id) + '">删除</button>'
+        + '</div></div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  /* ---------- 收支统计 ---------- */
+  function monthKey(iso) { return iso ? String(iso).slice(0, 7) : ''; }
+  function renderFinance() {
+    var income = 0, pending = 0, expense = 0;
+    state.orders.forEach(function (o) {
+      if ((o['订单状态'] || '') === '已取消') return;
+      income += (Number(o['定价金额']) || 0) + (Number(o['出城费金额']) || 0);
+      if (!o['是否已收定金'] && !isDone(o['订单状态'] || '')) {
+        pending += Number(o['定价金额']) || Number(o['报价']) || 0;
+      }
+    });
+    state.expenses.forEach(function (e) { expense += Number(e['金额']) || 0; });
+    $('kpiIncome').textContent = fmtMoney(income);
+    $('kpiExpense').textContent = fmtMoney(expense);
+    $('kpiProfit').textContent = fmtMoney(income - expense);
+    $('kpiPending').textContent = fmtMoney(pending);
+    renderMonthChart();
+    renderCatChart();
+    renderExpenseList();
+  }
+  function renderMonthChart() {
+    var box = $('monthChart');
+    var months = [], i, d = new Date();
+    for (i = 5; i >= 0; i--) {
+      var m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+      months.push({ key: m.getFullYear() + '-' + pad2(m.getMonth() + 1), label: (m.getMonth() + 1) + '月', income: 0, expense: 0 });
+    }
+    state.orders.forEach(function (o) {
+      if ((o['订单状态'] || '') === '已取消') return;
+      var k = monthKey(o['布置日期']);
+      months.forEach(function (m) { if (m.key === k) m.income += (Number(o['定价金额']) || 0) + (Number(o['出城费金额']) || 0); });
+    });
+    state.expenses.forEach(function (e) {
+      var k = monthKey(e['日期']);
+      months.forEach(function (m) { if (m.key === k) m.expense += Number(e['金额']) || 0; });
+    });
+    var max = 1;
+    months.forEach(function (m) { max = Math.max(max, m.income, m.expense); });
+    var W = 560, H = 210, base = 168, top = 20, bw = 24, gap = 6, slot = W / 6;
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+    svg += '<line x1="10" y1="' + base + '" x2="' + (W - 10) + '" y2="' + base + '" stroke="#f0d9de" stroke-width="1.5"/>';
+    months.forEach(function (m, idx) {
+      var cx = slot * idx + slot / 2;
+      var hI = Math.round((m.income / max) * (base - top));
+      var hE = Math.round((m.expense / max) * (base - top));
+      if (m.income > 0 && hI < 3) hI = 3;
+      if (m.expense > 0 && hE < 3) hE = 3;
+      svg += '<rect x="' + (cx - bw - gap / 2) + '" y="' + (base - hI) + '" width="' + bw + '" height="' + hI + '" rx="5" fill="#22c55e"/>';
+      svg += '<rect x="' + (cx + gap / 2) + '" y="' + (base - hE) + '" width="' + bw + '" height="' + hE + '" rx="5" fill="#ef4444"/>';
+      if (m.income > 0) svg += '<text x="' + (cx - bw / 2 - gap / 2) + '" y="' + (base - hI - 6) + '" font-size="10" fill="#16a34a" text-anchor="middle" font-weight="700">' + Math.round(m.income) + '</text>';
+      if (m.expense > 0) svg += '<text x="' + (cx + bw / 2 + gap / 2) + '" y="' + (base - hE - 6) + '" font-size="10" fill="#dc2626" text-anchor="middle" font-weight="700">' + Math.round(m.expense) + '</text>';
+      svg += '<text x="' + cx + '" y="' + (base + 20) + '" font-size="12" fill="#8a8f98" text-anchor="middle">' + m.label + '</text>';
+    });
+    svg += '</svg>';
+    box.innerHTML = svg;
+  }
+  function renderCatChart() {
+    var box = $('catChart'), legend = $('catLegend');
+    var colors = ['#f43f5e', '#fb923c', '#facc15', '#34d399', '#60a5fa', '#a78bfa'];
+    var sums = {}, total = 0;
+    state.expenses.forEach(function (e) {
+      var c = e['支出类别'] || '其他';
+      var v = Number(e['金额']) || 0;
+      sums[c] = (sums[c] || 0) + v;
+      total += v;
+    });
+    if (total <= 0) {
+      box.innerHTML = '<div class="empty-tip">暂无支出数据</div>';
+      legend.innerHTML = '';
+      return;
+    }
+    var cats = Object.keys(sums).sort(function (a, b) { return sums[b] - sums[a]; });
+    var r = 62, C = 2 * Math.PI * r, offset = 0;
+    var svg = '<svg viewBox="0 0 220 200" style="min-width:0;max-width:240px;margin:0 auto;">';
+    svg += '<circle cx="110" cy="92" r="' + r + '" fill="none" stroke="#fde8ec" stroke-width="26"/>';
+    cats.forEach(function (c, i) {
+      var frac = sums[c] / total;
+      var len = frac * C;
+      svg += '<circle cx="110" cy="92" r="' + r + '" fill="none" stroke="' + colors[i % colors.length] + '" stroke-width="26"'
+        + ' stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"'
+        + ' transform="rotate(-90 110 92)"/>';
+      offset += len;
+    });
+    svg += '<text x="110" y="88" font-size="13" fill="#8a8f98" text-anchor="middle">总支出</text>';
+    svg += '<text x="110" y="108" font-size="16" fill="#dc2626" text-anchor="middle" font-weight="800">' + fmtMoney(total) + '</text>';
+    svg += '</svg>';
+    box.innerHTML = svg;
+    var lh = '';
+    cats.forEach(function (c, i) {
+      var pct = Math.round(sums[c] / total * 100);
+      lh += '<span><i style="background:' + colors[i % colors.length] + ';"></i>' + esc(c) + ' ' + fmtMoney(sums[c]) + '（' + pct + '%）</span>';
+    });
+    legend.innerHTML = lh;
+  }
+  function renderExpenseList() {
+    var box = $('expenseList');
+    if (!state.expenses.length) {
+      box.innerHTML = '<div class="empty-tip">暂无支出记录</div>';
+      return;
+    }
+    var html = '';
+    state.expenses.forEach(function (e) {
+      html += '<div class="exp-item" data-sp-bindable="database" data-sp-database-id="119pfhf6ZrGUoZaqRE4GEK">'
+        + '<span class="exp-cat">' + esc(e['支出类别'] || '其他') + '</span>'
+        + '<div class="e-main"><div class="e-name">' + esc(e['支出项目'] || '支出') + '</div>'
+        + '<div class="e-sub">' + esc(fmtDate(e['日期']) || '') + (e['备注'] ? ' · ' + esc(e['备注']) : '') + '</div></div>'
+        + '<span class="e-amount">-' + fmtMoney(e['金额']) + '</span>'
+        + '<button class="btn btn-danger btn-sm" data-action="del-exp" data-id="' + esc(e._id) + '">删除</button>'
+        + '</div>';
+    });
+    box.innerHTML = html;
+  }
+
+  /* ---------- 图片上传 ---------- */
+  function fileToBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result).split(',')[1] || ''); };
+      reader.onerror = function () { reject(new Error('读取文件失败')); };
+      reader.readAsDataURL(file);
+    });
+  }
+  function uploadOne(file, name) {
+    if (file.size > 10 * 1024 * 1024) return Promise.reject(new Error('图片不能超过 10MB'));
+    return fileToBase64(file).then(function (base64) {
+      return db.uploadImage({ data: base64, contentType: file.type || 'image/jpeg', fileName: name || 'ref.jpg' });
+    }).then(function (r) {
+      if (!r || !r.url) throw new Error('上传失败：未返回 url');
+      return { title: name || '参考图', imageUrl: r.url };
+    });
+  }
+
+  /* ---------- 提交订单 ---------- */
+  function submitOrder() {
+    var form = $('orderForm');
+    var name = form.querySelector('[name="customer_name"]').value.trim();
+    var pdate = form.querySelector('[name="party_date"]').value;
+    var source = form.querySelector('[name="source"]').value;
+    if (!name) { toast('请填写客户姓名'); return; }
+    if (!source) { toast('请选择客户来源'); return; }
+    if (!pdate) { toast('请选择布置日期'); return; }
+
+    var btn = $('orderSubmitBtn');
+    btn.disabled = true; btn.textContent = '保存中…';
+    setSync('syncing');
+
+    var properties = {};
+    properties['客户姓名'] = { text: name };
+    var phone = form.querySelector('[name="phone"]').value.trim();
+    if (phone) properties['联系电话'] = { phone_number: phone };
+    properties['客户来源'] = { select: source };
+    var decor = [];
+    Array.prototype.forEach.call(form.querySelectorAll('[name="decor_content"]:checked'), function (el) { decor.push(el.value); });
+    if (decor.length) properties['布置内容'] = { multi_select: decor };
+    var style = form.querySelector('[name="style"]').value.trim();
+    if (style) properties['布置风格'] = { text: style };
+    properties['布置日期'] = { date: pdate };
+    var st = form.querySelector('[name="status"]').value;
+    if (st) properties['订单状态'] = { select: st };
+    var quote = parseFloat(form.querySelector('[name="quote"]').value);
+    if (!isNaN(quote)) properties['报价'] = { currency: quote };
+    properties['是否已收定金'] = { checkbox: form.querySelector('[name="deposit_paid"]').checked };
+    var fp = parseFloat(form.querySelector('[name="final_price"]').value);
+    if (!isNaN(fp)) properties['定价金额'] = { currency: fp };
+    var needTravel = form.querySelector('[name="need_travel"]').checked;
+    properties['是否需出城费'] = { checkbox: needTravel };
+    if (needTravel) {
+      var tf = parseFloat(form.querySelector('[name="travel_fee"]').value);
+      if (!isNaN(tf)) properties['出城费金额'] = { currency: tf };
+      var plate = form.querySelector('[name="car_plate"]').value.trim();
+      if (plate) properties['出城车辆车牌'] = { text: plate };
+    }
+    var note = form.querySelector('[name="note"]').value.trim();
+    if (note) properties['备注'] = { text: note };
+
+    // 参考图：先上传拿 url，再写记录
+    var file = pendingImage ? pendingImage.blob : (form.querySelector('[name="ref_image"]').files[0] || null);
+    var fname = pendingImage ? pendingImage.name : (file ? file.name : 'ref.jpg');
+    var chain = file
+      ? uploadOne(file, fname).then(function (img) { properties['参考图'] = { image: { images: [img] } }; })
+      : Promise.resolve();
+
+    chain.then(function () {
+      return db.addRecord({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo', properties: properties });
+    }).then(function () {
+      toast('订单已保存');
+      form.reset();
+      toggleTravelExtra();
+      clearFormCache();
+      clearImageCache();
+      renderSelectOptions();
+      loadAllData();
+      switchTab('orders');
+    }).catch(function (err) {
+      console.error('[database] 保存失败:', err);
+      toast('保存失败，请稍后重试');
+      setSync('ok');
+    }).then(function () {
+      btn.disabled = false; btn.textContent = '保存订单';
+    });
+  }
+
+  /* ---------- 提交支出 ---------- */
+  function submitExpense() {
+    var form = $('expenseForm');
+    var item = form.querySelector('[name="exp_item"]').value.trim();
+    var amount = parseFloat(form.querySelector('[name="exp_amount"]').value);
+    if (!item) { toast('请填写支出项目'); return; }
+    if (isNaN(amount) || amount <= 0) { toast('请填写有效金额'); return; }
+    var btn = $('expSubmitBtn');
+    btn.disabled = true; btn.textContent = '保存中…';
+    setSync('syncing');
+    var properties = {
+      '支出项目': { text: item },
+      '金额': { currency: amount },
+      '日期': { date: form.querySelector('[name="exp_date"]').value || todayStr() }
+    };
+    var cat = form.querySelector('[name="exp_cat"]').value;
+    if (cat) properties['支出类别'] = { select: cat };
+    var note = form.querySelector('[name="exp_note"]').value.trim();
+    if (note) properties['备注'] = { text: note };
+    db.addRecord({ databaseId: '119pfhf6ZrGUoZaqRE4GEK', properties: properties }).then(function () {
+      toast('支出已保存');
+      form.reset();
+      $('fExpDate').value = todayStr();
+      loadAllData();
+    }).catch(function (err) {
+      console.error('[database] 支出保存失败:', err);
+      toast('保存失败，请稍后重试');
+      setSync('ok');
+    }).then(function () {
+      btn.disabled = false; btn.textContent = '保存支出';
+    });
+  }
+
+  /* ---------- 订单操作 ---------- */
+  function statusIdByText(text) {
+    var id = '';
+    state.options.status.forEach(function (o) { if (o.text === text) id = o.id; });
+    return id;
+  }
+  function changeOrderStatus(recordId, optionId) {
+    setSync('syncing');
+    db.updateRecord({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo', recordId: recordId, properties: { '订单状态': { select: optionId } } })
+      .then(function () { toast('状态已更新'); loadAllData(); })
+      .catch(function (err) { console.error('[database] 状态更新失败:', err); toast('更新失败'); setSync('ok'); });
+  }
+  function markDeposit(recordId) {
+    var props = { '是否已收定金': { checkbox: true } };
+    var doneId = statusIdByText('已收定金');
+    var order = null;
+    state.orders.forEach(function (o) { if (o._id === recordId) order = o; });
+    if (doneId && order && ((order['订单状态'] || '') === '待沟通' || (order['订单状态'] || '') === '已报价')) {
+      props['订单状态'] = { select: doneId };
+    }
+    setSync('syncing');
+    db.updateRecord({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo', recordId: recordId, properties: props })
+      .then(function () { toast('已标记收定金'); loadAllData(); })
+      .catch(function (err) { console.error('[database] 更新失败:', err); toast('更新失败'); setSync('ok'); });
+  }
+  function deleteOrder(recordId) {
+    if (!window.confirm('确定删除这个订单吗？删除后不可恢复。')) return;
+    setSync('syncing');
+    db.deleteRecord({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo', recordId: recordId })
+      .then(function () { toast('订单已删除'); loadAllData(); })
+      .catch(function (err) { console.error('[database] 删除失败:', err); toast('删除失败'); setSync('ok'); });
+  }
+  function deleteExpense(recordId) {
+    if (!window.confirm('确定删除这条支出记录吗？')) return;
+    setSync('syncing');
+    db.deleteRecord({ databaseId: '119pfhf6ZrGUoZaqRE4GEK', recordId: recordId })
+      .then(function () { toast('支出已删除'); loadAllData(); })
+      .catch(function (err) { console.error('[database] 删除失败:', err); toast('删除失败'); setSync('ok'); });
+  }
+  function finishOrder(recordId) {
+    var doneId = statusIdByText('布置完成');
+    if (doneId) changeOrderStatus(recordId, doneId);
+  }
+  function viewOrder(name) {
+    switchTab('orders');
+    $('filterKw').value = name.replace('【示例】', '');
+    state.filters.kw = $('filterKw').value.trim();
+    renderOrders();
+  }
+
+  /* ---------- 备份与示例清理 ---------- */
+  function exportJSON() {
+    var data = { exportedAt: new Date().toISOString(), orders: state.orders, expenses: state.expenses };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '喜甜派对备份_' + todayStr().replace(/-/g, '') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('备份文件已导出');
+  }
+  function clearSamples() {
+    var sampleOrders = state.orders.filter(function (o) { return (o['客户姓名'] || '').indexOf('【示例】') !== -1; });
+    var sampleExps = state.expenses.filter(function (e) { return (e['支出项目'] || '').indexOf('【示例】') !== -1; });
+    if (!sampleOrders.length && !sampleExps.length) { toast('没有示例数据可清理'); return; }
+    if (!window.confirm('将删除 ' + (sampleOrders.length + sampleExps.length) + ' 条示例数据（' + sampleOrders.length + ' 个订单 + ' + sampleExps.length + ' 条支出），确定吗？')) return;
+    setSync('syncing');
+    var jobs = [];
+    sampleOrders.forEach(function (o) { jobs.push(db.deleteRecord({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo', recordId: o._id })); });
+    sampleExps.forEach(function (e) { jobs.push(db.deleteRecord({ databaseId: '119pfhf6ZrGUoZaqRE4GEK', recordId: e._id })); });
+    Promise.all(jobs).then(function () {
+      toast('示例数据已清空');
+      loadAllData();
+    }).catch(function (err) {
+      console.error('[database] 清理示例失败:', err);
+      toast('清理失败，请重试');
+      setSync('ok');
+    });
+  }
+
+  /* ---------- Tab 与控件 ---------- */
+  function switchTab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function (b) {
+      b.className = 'tab-btn' + (b.getAttribute('data-tab') === name ? ' active' : '');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.panel'), function (p) {
+      p.className = 'panel' + (p.id === 'panel-' + name ? ' active' : '');
+    });
+  }
+  function toggleTravelExtra() {
+    $('travelExtra').className = $('fTravel').checked ? 'travel-extra' : 'travel-extra hidden';
+  }
+
+  function bindStaticEvents() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function (b) {
+      b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+    });
+    $('orderForm').addEventListener('submit', function (e) { e.preventDefault(); submitOrder(); });
+    $('orderResetBtn').addEventListener('click', function () {
+      $('orderForm').reset();
+      toggleTravelExtra();
+      clearFormCache();
+      clearImageCache();
+      renderSelectOptions();
+    });
+    $('orderForm').addEventListener('input', saveFormCacheDebounced);
+    $('orderForm').addEventListener('change', saveFormCacheDebounced);
+    $('fTravel').addEventListener('change', toggleTravelExtra);
+    $('fImage').addEventListener('change', onImageChange);
+    $('expenseForm').addEventListener('submit', function (e) { e.preventDefault(); submitExpense(); });
+    $('filterSource').addEventListener('change', function () { state.filters.source = this.value; renderOrders(); });
+    $('filterStatus').addEventListener('change', function () { state.filters.status = this.value; renderOrders(); });
+    $('filterKw').addEventListener('input', debounce(function () { state.filters.kw = $('filterKw').value.trim(); renderOrders(); }, 200));
+    $('exportBtn').addEventListener('click', exportJSON);
+    $('clearSampleBtn').addEventListener('click', clearSamples);
+    // 事件委托：订单卡片与今日区
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document && !t.getAttribute('data-action')) t = t.parentNode;
+      if (!t || !t.getAttribute) return;
+      var action = t.getAttribute('data-action');
+      var id = t.getAttribute('data-id');
+      if (action === 'deposit') markDeposit(id);
+      else if (action === 'delete') deleteOrder(id);
+      else if (action === 'del-exp') deleteExpense(id);
+      else if (action === 'finish') finishOrder(id);
+      else if (action === 'view') viewOrder(t.getAttribute('data-name') || '');
+    });
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && t.getAttribute && t.getAttribute('data-action') === 'status') {
+        changeOrderStatus(t.getAttribute('data-id'), t.value);
+      }
+    });
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init() {
+    $('fExpDate').value = todayStr();
+    if (!db) {
+      setSync('offline');
+      $('offlineBanner').style.display = 'block';
+      $('todayList').innerHTML = '<div class="today-empty">离线模式下暂无数据</div>';
+      bindStaticEvents();
+      return;
+    }
+    setSync('syncing');
+    db.getSchema({ databaseId: '9lxt8l7oZiwhfN3G8ZBFvo' }).then(function (schema) {
+      (schema.properties || []).forEach(function (field) {
+        if (field.name === '客户来源' && field.config) state.options.source = field.config.options || [];
+        if (field.name === '布置内容' && field.config) state.options.decor = field.config.options || [];
+        if (field.name === '订单状态' && field.config) state.options.status = field.config.options || [];
+      });
+      return db.getSchema({ databaseId: '119pfhf6ZrGUoZaqRE4GEK' });
+    }).then(function (schema2) {
+      (schema2.properties || []).forEach(function (field) {
+        if (field.name === '支出类别' && field.config) state.options.expCat = field.config.options || [];
+      });
+      renderSelectOptions();
+      restoreFormCache();
+      restoreImageCache();
+      bindStaticEvents();
+      loadAllData();
+      subscribeUpdates();
+    }).catch(function (err) {
+      console.error('[database] schema 加载失败:', err);
+      renderSelectOptions();
+      bindStaticEvents();
+      loadAllData();
+      subscribeUpdates();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

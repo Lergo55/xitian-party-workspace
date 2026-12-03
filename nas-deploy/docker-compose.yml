@@ -1,0 +1,14 @@
+services:
+  xitian-workspace:
+    image: nginx:1.27-alpine
+    container_name: xitian-workspace
+    restart: unless-stopped
+    ports:
+      # 宿主机端口:容器端口 —— 局域网通过 http://NAS的IP:8088 访问
+      # 如 8088 被占用，改成其它未用端口（如 "8099:80"）
+      - "8088:80"
+    volumes:
+      # 页面文件（只读挂载，容器不会改动你的文件）
+      - ./html:/usr/share/nginx/html:ro
+      # nginx 站点配置（只读挂载）
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
