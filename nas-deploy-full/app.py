@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
-"""喜甜派对🎉布置 · 管理工作台 — NAS 独立全功能版后端
-Flask + SQLite，提供与 WorkBuddy 云端一致的数据接口，数据全部落本地。
+"""喜甜派对布置 · 管理工作台 — NAS 独立全功能版后端（V13）
+Flask + Waitress + SQLite，提供与 WorkBuddy 云端一致的数据接口，数据全部落本地。
 """
 import base64
 import json
 import os
 import re
 import sqlite3
+import threading
 import time
 import uuid
 
@@ -17,9 +18,11 @@ DATA_DIR = os.environ.get("DATA_DIR", os.path.join(BASE_DIR, "data"))
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 DB_PATH = os.path.join(DATA_DIR, "xitian.db")
 IMPORT_FILE = os.path.join(DATA_DIR, "import.json")
+APP_VERSION = "V17"
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # base64 图片上限
+_DB_LOCK = threading.Lock()
 
 # ---------------------------------------------------------------- schema
 ORDERS_SCHEMA = {
@@ -80,40 +83,45 @@ for _db, _schema in SCHEMAS.items():
 
 # ---------------------------------------------------------------- db helpers
 def connect():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_db():
     os.makedirs(UPLOAD_DIR, exist_ok=True)
-    conn = connect()
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS records ("
-        "id TEXT PRIMARY KEY, db TEXT NOT NULL, data TEXT NOT NULL, created REAL NOT NULL)"
-    )
-    conn.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)")
-    conn.commit()
-    conn.close()
+    with _DB_LOCK:
+        conn = connect()
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS records ("
+                "id TEXT PRIMARY KEY, db TEXT NOT NULL, data TEXT NOT NULL, created REAL NOT NULL)"
+            )
+            conn.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)")
+            conn.commit()
+        finally:
+            conn.close()
 
 
 def get_rev():
     conn = connect()
+    try:
+        row = conn.execute("SELECT value FROM kv WHERE key='rev'").fetchone()
+        return int(row["value"]) if row else 0
+    finally:
+        conn.close()
+
+
+def _bump_rev_in_conn(conn):
     row = conn.execute("SELECT value FROM kv WHERE key='rev'").fetchone()
-    conn.close()
-    return int(row["value"]) if row else 0
-
-
-def bump_rev():
-    rev = get_rev() + 1
-    conn = connect()
+    rev = (int(row["value"]) if row else 0) + 1
     conn.execute(
         "INSERT INTO kv (key, value) VALUES ('rev', ?) "
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         (str(rev),),
     )
-    conn.commit()
-    conn.close()
+    return rev
 
 
 def new_id():
@@ -125,31 +133,46 @@ def opt_text(db, field, value):
 
 
 def resolve_value(db, name, prop_val):
-    """把写入侧 PropertyValue（oneof）转成展示侧 FieldValue。"""
+    """把写入侧 PropertyValue（oneof）转成展示侧 FieldValue。
+
+    返回 (valid, value):
+      - valid=False 表示未知字段或非法格式，应忽略；
+      - valid=True 且 value is None 表示显式清空该字段。
+    """
     ftype = FIELD_TYPES[db].get(name)
     if not ftype or not isinstance(prop_val, dict) or len(prop_val) != 1:
-        return None
-    (key, val), = prop_val.items()
-    if val is None:
-        return None
-    if ftype == "select":
-        return opt_text(db, name, str(val))
-    if ftype == "multi_select":
-        return [opt_text(db, name, str(x)) for x in (val if isinstance(val, list) else [val])]
-    if ftype in ("currency", "number"):
-        try:
-            return float(val)
-        except (TypeError, ValueError):
-            return None
+        return False, None
+    (_, val), = prop_val.items()
+
     if ftype == "checkbox":
-        return bool(val)
-    if ftype == "date":
-        return str(val)[:10]
+        return True, bool(val)
+    if ftype == "multi_select":
+        if val is None:
+            return True, []
+        items = val if isinstance(val, list) else [val]
+        return True, [opt_text(db, name, str(x)) for x in items if str(x).strip()]
     if ftype == "image":
         if isinstance(val, dict):
-            return val.get("images") or []
-        return []
-    return str(val)
+            return True, val.get("images") or []
+        return True, []
+    if val is None:
+        return True, None
+    if ftype in ("currency", "number"):
+        if isinstance(val, str) and val.strip() == "":
+            return True, None
+        try:
+            num = float(val)
+            return True, round(num, 2)
+        except (TypeError, ValueError):
+            return True, None
+    s = str(val).strip()
+    if s == "":
+        return True, None
+    if ftype == "select":
+        return True, opt_text(db, name, s)
+    if ftype == "date":
+        return True, s[:10]
+    return True, s
 
 
 def row_to_record(row):
@@ -160,50 +183,27 @@ def row_to_record(row):
 
 # ---------------------------------------------------------------- seed & import
 SAMPLE_ORDERS = [
-    {"客户姓名": "【示例】王女士", "联系电话": "13800000001", "客户来源": "小红书", "布置内容": ["订婚宴"],
-     "布置风格": "韩式简约", "布置日期": "2026-09-06", "订单状态": "已收定金", "报价": 5800,
-     "是否已收定金": True, "定金金额": 1000, "定价金额": 5200, "是否需出城费": False, "备注": "逾期示例：布置日期已过但尚未完结"},
-    {"客户姓名": "【示例】李先生", "联系电话": "13800000002", "客户来源": "抖音", "布置内容": ["生日派对", "气球花束"],
-     "布置风格": "卡通多巴胺", "布置日期": "2026-09-12", "订单状态": "待沟通", "报价": 2600,
-     "是否已收定金": False, "是否需出城费": False},
-    {"客户姓名": "【示例】陈女士", "联系电话": "13800000003", "客户来源": "微信", "布置内容": ["宝宝周岁宴"],
-     "布置风格": "森系ins风", "布置日期": "2026-09-20", "订单状态": "已收定金", "报价": 4200,
-     "是否已收定金": True, "定金金额": 800, "定价金额": 3999, "是否需出城费": True, "出城费金额": 300, "出城车辆车牌": "粤A·12345"},
-    {"客户姓名": "【示例】周先生", "联系电话": "13800000004", "客户来源": "朋友介绍", "布置内容": ["求婚布置"],
-     "布置风格": "星空灯海", "布置日期": "2026-08-28", "订单状态": "已结算", "报价": 6999,
-     "是否已收定金": True, "定金金额": 2000, "定价金额": 6666, "是否需出城费": False},
+    {"客户姓名": "【示例】林女士", "联系电话": "13800000001", "客户来源": "小红书", "布置内容": ["订婚宴"],
+     "布置风格": "柔雾香槟法式", "布置日期": "2026-12-20", "订单状态": "已收定金", "报价": 1099,
+     "是否已收定金": True, "定金金额": 500, "是否需出城费": True, "出城费金额": 300,
+     "出城车辆车牌": "粤A·88210", "布置地点": "香格里拉大酒店3楼宴会厅",
+     "备注": "总价 ¥1,399（含出城费 ¥300），已收定金 ¥500，待收尾款 ¥899"},
+    {"客户姓名": "【示例】陈先生", "联系电话": "13800000002", "客户来源": "抖音", "布置内容": ["生日派对", "气球花束"],
+     "布置风格": "奶油复古系", "布置日期": "2026-12-22", "订单状态": "待沟通", "报价": 2600,
+     "是否已收定金": False, "是否需出城费": False, "备注": "意向单示例：不计入实收与净利润"},
+    {"客户姓名": "【示例】周女士", "联系电话": "13800000003", "客户来源": "微信", "布置内容": ["宝宝周岁宴"],
+     "布置风格": "森系奶油白", "布置日期": "2026-12-12", "订单状态": "布置完成", "报价": 4200,
+     "是否已收定金": True, "定金金额": 1000, "是否需出城费": True, "出城费金额": 300,
+     "出城车辆车牌": "粤A·12345", "备注": "标记布置完成即视为尾款收清，实收 ¥4,500"},
+    {"客户姓名": "【示例】许先生", "联系电话": "13800000004", "客户来源": "朋友介绍", "布置内容": ["求婚布置"],
+     "布置风格": "烛光香槟玫瑰", "布置日期": "2026-11-28", "订单状态": "已结算", "报价": 5800,
+     "是否已收定金": True, "定金金额": 2000, "是否需出城费": False},
 ]
 SAMPLE_EXPENSES = [
-    {"支出项目": "【示例】气球与铝膜球采购", "支出类别": "物料采购", "金额": 480, "日期": "2026-09-05"},
-    {"支出项目": "【示例】周岁宴花艺材料", "支出类别": "物料采购", "金额": 620, "日期": "2026-09-08"},
-    {"支出项目": "【示例】出城交通油费", "支出类别": "交通运输", "金额": 200, "日期": "2026-08-28"},
+    {"支出项目": "【示例】进口乳胶气球与纱幔采购", "支出类别": "物料采购", "金额": 680, "日期": "2026-12-10"},
+    {"支出项目": "【示例】鲜花与香槟玫瑰花材", "支出类别": "物料采购", "金额": 920, "日期": "2026-12-11"},
+    {"支出项目": "【示例】出城货拉拉与油费", "支出类别": "交通运输", "金额": 220, "日期": "2026-11-28"},
 ]
-
-
-def insert_record(db, data, rid=None):
-    rid = rid or new_id()
-    conn = connect()
-    conn.execute(
-        "INSERT OR REPLACE INTO records (id, db, data, created) VALUES (?,?,?,?)",
-        (rid, db, json.dumps(data, ensure_ascii=False), time.time()),
-    )
-    conn.commit()
-    conn.close()
-    return rid
-
-
-def seed_if_empty():
-    conn = connect()
-    n = conn.execute("SELECT COUNT(*) AS c FROM records").fetchone()["c"]
-    conn.close()
-    if n > 0:
-        return
-    for o in SAMPLE_ORDERS:
-        insert_record("orders", o)
-    for e in SAMPLE_EXPENSES:
-        insert_record("expenses", e)
-    bump_rev()
-    print("[seed] 已写入示例数据")
 
 
 def import_json_if_present():
@@ -214,30 +214,89 @@ def import_json_if_present():
         with open(IMPORT_FILE, encoding="utf-8") as f:
             payload = json.load(f)
         count = 0
-        for db, key in (("orders", "orders"), ("expenses", "expenses")):
-            for row in payload.get(key) or []:
-                if not isinstance(row, dict):
-                    continue
-                rid = row.get("_id") or new_id()
-                data = {k: v for k, v in row.items() if k != "_id"}
-                insert_record(db, data, rid)
-                count += 1
-        bump_rev()
+        with _DB_LOCK:
+            conn = connect()
+            try:
+                now = time.time()
+                for db, key in (("orders", "orders"), ("expenses", "expenses")):
+                    for row in payload.get(key) or []:
+                        if not isinstance(row, dict):
+                            continue
+                        rid = row.get("_id") or new_id()
+                        data = {k: v for k, v in row.items() if k != "_id"}
+                        conn.execute(
+                            "INSERT OR REPLACE INTO records (id, db, data, created) VALUES (?,?,?,?)",
+                            (rid, db, json.dumps(data, ensure_ascii=False), now),
+                        )
+                        count += 1
+                conn.execute(
+                    "INSERT INTO kv (key, value) VALUES ('seeded', '1') "
+                    "ON CONFLICT(key) DO UPDATE SET value='1'"
+                )
+                _bump_rev_in_conn(conn)
+                conn.commit()
+            finally:
+                conn.close()
         os.rename(IMPORT_FILE, IMPORT_FILE + ".done")
         print("[import] 已导入 %d 条记录" % count)
     except Exception as exc:  # noqa: BLE001
         print("[import] 导入失败: %s" % exc)
 
 
+def seed_if_empty():
+    """仅首次全新初始化时写入示例数据；用户清空后重启容器不再复活示例。"""
+    with _DB_LOCK:
+        conn = connect()
+        try:
+            seeded = conn.execute("SELECT value FROM kv WHERE key='seeded'").fetchone()
+            if seeded and seeded["value"] == "1":
+                return
+            n = conn.execute("SELECT COUNT(*) AS c FROM records").fetchone()["c"]
+            if n > 0:
+                conn.execute(
+                    "INSERT INTO kv (key, value) VALUES ('seeded', '1') "
+                    "ON CONFLICT(key) DO UPDATE SET value='1'"
+                )
+                conn.commit()
+                return
+            now = time.time()
+            for o in SAMPLE_ORDERS:
+                conn.execute(
+                    "INSERT OR REPLACE INTO records (id, db, data, created) VALUES (?,?,?,?)",
+                    (new_id(), "orders", json.dumps(o, ensure_ascii=False), now),
+                )
+            for e in SAMPLE_EXPENSES:
+                conn.execute(
+                    "INSERT OR REPLACE INTO records (id, db, data, created) VALUES (?,?,?,?)",
+                    (new_id(), "expenses", json.dumps(e, ensure_ascii=False), now),
+                )
+            conn.execute(
+                "INSERT INTO kv (key, value) VALUES ('seeded', '1') "
+                "ON CONFLICT(key) DO UPDATE SET value='1'"
+            )
+            _bump_rev_in_conn(conn)
+            conn.commit()
+            print("[seed] 已写入初始示例数据")
+        finally:
+            conn.close()
+
+
 # ---------------------------------------------------------------- routes
 @app.route("/")
 def index():
-    return send_from_directory(app.static_folder, "index.html")
+    resp = send_from_directory(app.static_folder, "index.html")
+    resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 
 
 @app.route("/uploads/<path:filename>")
 def uploaded_file(filename):
     return send_from_directory(UPLOAD_DIR, filename)
+
+
+@app.route("/api/health")
+def api_health():
+    return jsonify({"ok": True, "version": APP_VERSION, "rev": get_rev()})
 
 
 @app.route("/api/rev")
@@ -260,21 +319,40 @@ def api_query(db):
     sort_field = request.args.get("sort") or ""
     direction = request.args.get("dir") or "descending"
     try:
-        page_size = min(int(request.args.get("pageSize") or 50), 200)
+        page_size = max(1, min(int(request.args.get("pageSize") or 50), 200))
     except ValueError:
         page_size = 50
     start_cursor = request.args.get("startCursor")
 
     conn = connect()
-    rows = conn.execute("SELECT * FROM records WHERE db=?", (db,)).fetchall()
-    conn.close()
+    try:
+        rows = conn.execute("SELECT * FROM records WHERE db=? ORDER BY created DESC", (db,)).fetchall()
+    finally:
+        conn.close()
     records = [row_to_record(r) for r in rows]
 
     if sort_field:
-        records.sort(
-            key=lambda r: (r.get(sort_field) is None, r.get(sort_field) if r.get(sort_field) is not None else ""),
-            reverse=(direction == "descending"),
-        )
+        ftype = FIELD_TYPES[db].get(sort_field, "text")
+        non_empty = []
+        empty = []
+        for rec in records:
+            v = rec.get(sort_field)
+            if v is None or v == "":
+                empty.append(rec)
+            else:
+                non_empty.append(rec)
+
+        def sort_key(r):
+            v = r.get(sort_field)
+            if ftype in ("currency", "number"):
+                try:
+                    return float(v)
+                except (TypeError, ValueError):
+                    return 0.0
+            return str(v)
+
+        non_empty.sort(key=sort_key, reverse=(direction == "descending"))
+        records = non_empty + empty
 
     start = 0
     if start_cursor:
@@ -296,8 +374,10 @@ def api_get_record(db, rid):
     if db not in SCHEMAS:
         return jsonify({"error": "unknown db"}), 404
     conn = connect()
-    row = conn.execute("SELECT * FROM records WHERE db=? AND id=?", (db, rid)).fetchone()
-    conn.close()
+    try:
+        row = conn.execute("SELECT * FROM records WHERE db=? AND id=?", (db, rid)).fetchone()
+    finally:
+        conn.close()
     if not row:
         return jsonify({"error": "not found"}), 404
     return jsonify({"result": row_to_record(row)})
@@ -307,70 +387,94 @@ def api_get_record(db, rid):
 def api_add_record(db):
     if db not in SCHEMAS:
         return jsonify({"error": "unknown db"}), 404
-    props = (request.get_json(force=True) or {}).get("properties") or {}
+    props = (request.get_json(force=True, silent=True) or {}).get("properties") or {}
     data = {}
     for name, val in props.items():
-        resolved = resolve_value(db, name, val)
-        if resolved is not None:
+        valid, resolved = resolve_value(db, name, val)
+        if valid and resolved is not None:
             data[name] = resolved
-    rid = insert_record(db, data)
-    bump_rev()
-    return jsonify({"id": rid})
+    rid = new_id()
+    with _DB_LOCK:
+        conn = connect()
+        try:
+            conn.execute(
+                "INSERT OR REPLACE INTO records (id, db, data, created) VALUES (?,?,?,?)",
+                (rid, db, json.dumps(data, ensure_ascii=False), time.time()),
+            )
+            rev = _bump_rev_in_conn(conn)
+            conn.commit()
+        finally:
+            conn.close()
+    return jsonify({"id": rid, "rev": rev})
 
 
 @app.route("/api/records/<db>/<rid>", methods=["PATCH"])
 def api_update_record(db, rid):
     if db not in SCHEMAS:
         return jsonify({"error": "unknown db"}), 404
-    conn = connect()
-    row = conn.execute("SELECT * FROM records WHERE db=? AND id=?", (db, rid)).fetchone()
-    if not row:
-        conn.close()
-        return jsonify({"error": "not found"}), 404
-    data = json.loads(row["data"])
-    props = (request.get_json(force=True) or {}).get("properties") or {}
-    for name, val in props.items():
-        resolved = resolve_value(db, name, val)
-        if resolved is not None:
-            data[name] = resolved
-    conn.execute("UPDATE records SET data=? WHERE id=?", (json.dumps(data, ensure_ascii=False), rid))
-    conn.commit()
-    conn.close()
-    bump_rev()
-    return jsonify({"id": rid})
+    props = (request.get_json(force=True, silent=True) or {}).get("properties") or {}
+    with _DB_LOCK:
+        conn = connect()
+        try:
+            row = conn.execute("SELECT * FROM records WHERE db=? AND id=?", (db, rid)).fetchone()
+            if not row:
+                return jsonify({"error": "not found"}), 404
+            data = json.loads(row["data"])
+            for name, val in props.items():
+                valid, resolved = resolve_value(db, name, val)
+                if not valid:
+                    continue
+                if resolved is None:
+                    data.pop(name, None)
+                else:
+                    data[name] = resolved
+            conn.execute("UPDATE records SET data=? WHERE id=?", (json.dumps(data, ensure_ascii=False), rid))
+            rev = _bump_rev_in_conn(conn)
+            conn.commit()
+        finally:
+            conn.close()
+    return jsonify({"id": rid, "rev": rev})
 
 
 @app.route("/api/records/<db>/<rid>", methods=["DELETE"])
 def api_delete_record(db, rid):
     if db not in SCHEMAS:
         return jsonify({"error": "unknown db"}), 404
-    conn = connect()
-    conn.execute("DELETE FROM records WHERE db=? AND id=?", (db, rid))
-    conn.commit()
-    conn.close()
-    bump_rev()
-    return jsonify({})
+    with _DB_LOCK:
+        conn = connect()
+        try:
+            conn.execute("DELETE FROM records WHERE db=? AND id=?", (db, rid))
+            rev = _bump_rev_in_conn(conn)
+            conn.commit()
+        finally:
+            conn.close()
+    return jsonify({"rev": rev})
 
 
 ALLOWED_EXT = {
-    "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp",
-    "image/bmp": ".bmp", "image/svg+xml": ".svg", "image/heic": ".heic",
-    "image/heif": ".heif", "image/tiff": ".tiff",
+    "image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg",
+    "image/gif": ".gif", "image/webp": ".webp", "image/bmp": ".bmp",
+    "image/heic": ".heic", "image/heif": ".heif", "image/tiff": ".tiff",
 }
+ALLOWED_EXT_SET = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic", ".heif", ".tiff"}
 
 
 @app.route("/api/upload", methods=["POST"])
 def api_upload():
-    body = request.get_json(force=True) or {}
+    body = request.get_json(force=True, silent=True) or {}
     b64 = body.get("data") or ""
-    content_type = body.get("contentType") or ""
-    file_name = body.get("fileName") or "image"
+    content_type = (body.get("contentType") or "").lower().split(";")[0].strip()
+    file_name = body.get("fileName") or "image.jpg"
     if not b64:
         return jsonify({"error": "empty data"}), 400
     ext = ALLOWED_EXT.get(content_type)
     if not ext:
-        m = re.search(r"\.([A-Za-z0-9]{2,5})$", file_name)
-        ext = "." + m.group(1).lower() if m else ".jpg"
+        m = re.search(r"(\.[A-Za-z0-9]{2,5})$", file_name)
+        candidate = m.group(1).lower() if m else ""
+        if candidate in ALLOWED_EXT_SET:
+            ext = candidate
+        else:
+            return jsonify({"error": "unsupported image format"}), 400
     try:
         raw = base64.b64decode(b64)
     except Exception:  # noqa: BLE001
@@ -384,11 +488,11 @@ def api_upload():
 
 
 init_db()
-seed_if_empty()
 import_json_if_present()
+seed_if_empty()
 
 if __name__ == "__main__":
     from waitress import serve
 
-    print("喜甜派对·管理工作台（NAS 独立版）已启动: http://0.0.0.0:8088")
+    print("喜甜派对布置 · 管理工作台（NAS 独立版 %s）已启动: http://0.0.0.0:8088" % APP_VERSION)
     serve(app, host="0.0.0.0", port=8088, threads=8)
